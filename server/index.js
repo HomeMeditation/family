@@ -4,6 +4,7 @@ import { eventMessage, reminders, local, KINDS } from './messages.js';
 import { send, goodEndpoint } from './webpush.js';
 import { ask } from './ai.js';
 import { cook } from './cook.js';
+import { advise } from './advise.js';
 
 const CODE = /^[a-z2-9]{24}$/;
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -52,6 +53,7 @@ async function handle(path, b, env) {
   if (!CODE.test(b.code || '')) return [400, 'bad_code'];
   if (path === '/ask') return ask(b, env, () => record(env, b.code, 'home'));
   if (path === '/cook') return cook(b, env, () => record(env, b.code, 'home'));
+  if (path === '/advise') return advise(b, env, () => record(env, b.code, 'home'));
   if (path === '/event') {
     if (typeof b.id !== 'string' || !/^[\w-]{1,80}$/.test(b.id)) return [400, 'bad_id'];
     const to = await subs(env, `sub:${b.code}:`);
@@ -89,7 +91,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (req.method !== 'POST') return new Response('method', { status: 405, headers });
     const path = new URL(req.url).pathname;
-    let b; try { const t = await req.text(); if (t.length > 4000 && path !== '/ask') throw 0; if (t.length > 9e6) return new Response('big', { status: 413, headers }); b = JSON.parse(t); if (!b || typeof b !== 'object') throw 0; } catch { return new Response('bad_json', { status: 400, headers }); }
+    let b; try { const t = await req.text(); if (t.length > (path === '/advise' ? 16000 : 4000) && path !== '/ask') throw 0; if (t.length > 9e6) return new Response('big', { status: 413, headers }); b = JSON.parse(t); if (!b || typeof b !== 'object') throw 0; } catch { return new Response('bad_json', { status: 400, headers }); }
     try { const [status, out, type] = await handle(path, b, env); return new Response(out, { status, headers: type ? { ...headers, 'Content-Type': type } : headers }); }
     catch (e) { console.log(String(e)); return new Response('error', { status: 500, headers }); }
   },

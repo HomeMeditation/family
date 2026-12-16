@@ -21,7 +21,7 @@ export function eventMessage(r, home, tz, now = Date.now()) {
 export function reminders(records, home, who, { date, hour }, tz) {
   const live = records.filter(r => r && !r.del), out = [];
   if (hour === 9) {
-    const tasks = live.filter(r => r.type === 'task' && !r.done && r.date && r.date <= date && (r.who === 'both' || r.who === who)).sort((a, b) => b.date.localeCompare(a.date));
+    const tasks = live.filter(r => r.type === 'task' && !r.done && r.date && (r.kind === 'us' ? r.date === date : r.date <= date) && (r.who === 'both' || r.who === who)).sort((a, b) => b.date.localeCompare(a.date));
     if (tasks.length) out.push({ kind: 'tasks', title: 'На сьогодні', body: join(tasks.map(t => t.title)), tab: 'today' });
     for (const c of live.filter(r => r.type === 'care' && r.next)) {
       const n = days(date, c.next);

@@ -5,6 +5,7 @@ import * as S from './store.js';
 import { Btn, CheckBtn, Chips, Field, Group, Row, Sheet, toast } from './ui.jsx';
 import { feed, lastFeed, dueCare } from './CatPage.jsx';
 import { toggleTask } from './Tasks.jsx';
+import { catName } from './us.js';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
 import CatFace from './CatFace.jsx';
@@ -22,7 +23,7 @@ export default function Today({ go }) {
   const [sheet, setSheet] = useState(null);
   const me = S.getMe(), you = S.other(me), today = S.iso(), h = new Date().getHours();
   const mine = S.get(moodId(today, me)), yours = S.get(moodId(today, you));
-  const tasks = S.list('task').filter(t => !t.done && t.date && S.daysTo(t.date) <= 0).sort((a, b) => a.date.localeCompare(b.date));
+  const tasks = S.list('task').filter(t => !t.done && t.date && (t.kind === 'us' ? t.date === today : S.daysTo(t.date) <= 0)).sort((a, b) => a.date.localeCompare(b.date));
   const ideas = S.list('task').filter(t => !t.done && t.kind === 'us');
   const shop = S.list('shop').filter(x => !x.done), photo = S.get('cat-photo');
   const fed = lastFeed(), care = dueCare(7);
@@ -32,7 +33,7 @@ export default function Today({ go }) {
   return <>
     <header className="top">
       <div><p className="over">{new Date().toLocaleDateString('uk', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-        <h1>{h < 5 ? 'Доброї\u00a0ночі' : h < 12 ? 'Доброго\u00a0ранку' : h < 18 ? 'Добрий\u00a0день' : 'Добрий\u00a0вечір'}, {S.nameOf(me)}</h1></div>
+        <h1>{hello(h)}</h1></div>
       <button type="button" className="glass tool" aria-label="Налаштування" onClick={() => setSheet('set')}><Gear /></button>
     </header>
     <button type="button" className={'scene g' + avg} onClick={() => setSheet('ai')}><CatLamp /><p>{HOME[avg][0]}</p><span className="ask"><MessageCircle aria-hidden="true" />Запитати котика</span></button>
@@ -63,7 +64,7 @@ export default function Today({ go }) {
 
     <Group title="На сьогодні">
       <AnimatePresence initial={false}>
-        {tasks.map(t => <Row key={t.id} title={t.title} sub={<>{t.who !== 'both' && S.nameOf(t.who)}{S.daysTo(t.date) < 0 && <em className="late">{t.who !== 'both' && ' · '}{S.dateLabel(t.date)}</em>}</>}
+        {tasks.map(t => <Row key={t.id} title={t.title} sub={<>{t.kind === 'us' && catName(t.cat)}{t.who !== 'both' && S.nameOf(t.who)}{S.daysTo(t.date) < 0 && <em className="late">{t.who !== 'both' && ' · '}{S.dateLabel(t.date)}</em>}</>}
           lead={<CheckBtn label={t.title} on={false} onClick={() => toggleTask(t)} />} onClick={() => go('tasks', t.kind)} />)}
       </AnimatePresence>
       {care.map(c => <Row key={c.id} icon={<Cat />} title={c.title} sub={S.dateLabel(c.next)} chevron onClick={() => go('cat')} />)}
@@ -95,3 +96,6 @@ const Need = ({ m }) => <>
   <Chips label="Що тобі треба" value={m.need} options={NEEDS} onChange={need => S.patch(m.id, { need })} />
   <div className="list form"><Field label="Кілька слів, якщо хочеться" area rows={3} maxLength={300} defaultValue={m.note} onChange={e => S.patch(m.id, { note: e.target.value })} /></div>
 </>;
+
+// Просте привітання, як між своїми
+const hello = h => (h < 5 ? 'Ще не спиш?' : h < 11 ? 'Як спалося?' : h < 18 ? 'Привіт' : 'Як минув день?');
