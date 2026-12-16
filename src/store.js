@@ -1,0 +1,89 @@
+// Усі дані — записи { id, type, upd, by, del, ... }. Кожен запис самостійний і має час зміни:
+// дві копії (два айфони) зливаються через merge(), новіший запис перемагає.
+const KEY = 'family-data', ME = 'family-me';
+const ls = globalThis.localStorage;
+const read = (k, d) => { try { return JSON.parse(ls.getItem(k)) ?? d; } catch { return d; } };
+
+let data = ls ? read(KEY, {}) : {};
+let me = ls ? read(ME, null) : null;       // 'a' або 'b' — хто користується цим телефоном
+let version = 0;
+const subs = new Set();
+let failed = false;
+
+function commit() {
+  try { ls?.setItem(KEY, JSON.stringify(data)); failed = false; } catch { failed = true; }
+  version++; subs.forEach(f => f());
+}
+export const saveFailed = () => failed;
+export const subscribe = f => { subs.add(f); return () => subs.delete(f); };
+export const getVersion = () => version;
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export const get = id => (data[id] && !data[id].del ? data[id] : null);
+export const list = type => Object.values(data).filter(r => r.type === type && !r.del).sort((x, y) => y.at - x.at);
+export const all = () => data;
+
+export function put(type, fields, id = uid()) {
+  const now = Date.now();
+  data = { ...data, [id]: { at: now, by: me, ...data[id], ...fields, id, type, del: false, upd: now } };
+  commit();
+  return id;
+}
+export const patch = (id, fields) => data[id] && put(data[id].type, fields, id);
+export function remove(id) {
+  if (!data[id]) return;
+  data = { ...data, [id]: { ...data[id], del: true, upd: Date.now() } };
+  commit();
+}
+export function merge(records) {
+  const next = { ...data }; let n = 0;
+  for (const r of Object.values(records || {})) {
+    if (!r || typeof r.id !== 'string' || typeof r.type !== 'string' || typeof r.upd !== 'number') continue;
+    if (!next[r.id] || r.upd > next[r.id].upd) { next[r.id] = r; n++; }
+  }
+  if (n) { data = next; commit(); }
+  return n;
+}
+
+// ---------- Родина ----------
+export const getMe = () => me;
+export function setMe(w) { me = w; ls?.setItem(ME, JSON.stringify(w)); version++; subs.forEach(f => f()); }
+export const other = w => (w === 'a' ? 'b' : 'a');
+export const home = () => get('home') || { a: 'Я', b: 'Ми', cat: 'Кіт' };
+export const nameOf = w => home()[w] || '';
+
+// ---------- Дати ----------
+export const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const fromIso = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+export const daysTo = s => Math.round((fromIso(s) - fromIso(iso())) / 864e5);
+export function addMonths(s, n) {
+  const d = fromIso(s), day = d.getDate();
+  d.setDate(1); d.setMonth(d.getMonth() + n);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  return iso(d);
+}
+export const time = t => new Date(t).toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' });
+export function dateLabel(s) {
+  const n = daysTo(s);
+  if (n === 0) return 'Сьогодні';
+  if (n === 1) return 'Завтра';
+  if (n === -1) return 'Вчора';
+  const d = fromIso(s);
+  return d.toLocaleDateString('uk', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+}
+
+// ---------- Покупки ----------
+// Не додає вдруге те, що вже чекає у списку.
+export function addShop(names) {
+  const have = new Set(list('shop').filter(x => !x.done).map(x => x.title.toLowerCase()));
+  let n = 0;
+  for (const t of names.map(x => x.trim()).filter(Boolean)) {
+    if (have.has(t.toLowerCase())) continue;
+    have.add(t.toLowerCase()); put('shop', { title: t, done: false }); n++;
+  }
+  return n;
+}
+
+// ---------- Вішліст: що бачить той, хто дивиться ----------
+// Власник не повинен дізнатися, що подарунок уже заброньовано.
+export const canSeeReserve = (wish, viewer) => wish.owner !== 'both' && wish.owner !== viewer;
