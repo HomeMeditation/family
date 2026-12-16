@@ -9,3 +9,10 @@ export async function shrink(file, side = 900, q = 0.8) {
     return c.toDataURL('image/jpeg', q);
   } finally { URL.revokeObjectURL(url); }
 }
+
+// На айфоні відкриває «Поділитися», звідки зображення можна зберегти у «Фото».
+export async function saveImage(src) {
+  const blob = await (await fetch(src)).blob(), file = new File([blob], `dim-${Date.now()}.${blob.type.split('/')[1]}`, { type: blob.type });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}

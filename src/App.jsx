@@ -7,6 +7,7 @@ import * as T from './theme.js';
 import CatLamp from './CatLamp.jsx';
 import TabBar, { AddButton } from './TabBar.jsx';
 import { Btn, Field, Sheet, Toasts, toast, useStore } from './ui.jsx';
+import { Viewer } from './Viewer.jsx';
 import Today from './Today.jsx';
 import Tasks from './Tasks.jsx';
 import Food from './Food.jsx';
@@ -53,6 +54,7 @@ export default function App() {
           <AddButton label={ADD[tab]} onClick={() => setAdd(n => n + 1)} />
         </div>
       </>}
+      <Viewer />
       <Toasts />
     </MotionConfig>
   );

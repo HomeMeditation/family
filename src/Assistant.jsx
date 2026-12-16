@@ -3,7 +3,8 @@ import { ArrowUp, History, ImagePlus, MessageCircle, Trash2, X } from 'lucide-re
 import * as S from './store.js';
 import * as AI from './ai.js';
 import * as V from './vault.js';
-import { shrink } from './image.js';
+import { saveImage, shrink } from './image.js';
+import { view } from './Viewer.jsx';
 import CatLamp from './CatLamp.jsx';
 import { Btn, DoBtn, Sheet, toast } from './ui.jsx';
 
@@ -35,11 +36,7 @@ function Typed({ t, onStep, onDone }) {
 }
 const Dots = () => <span className="dots" aria-hidden="true"><i /><i /><i /></span>;
 
-async function saveImage(src) {
-  const blob = await (await fetch(src)).blob(), file = new File([blob], `dim-${Date.now()}.${blob.type.split('/')[1]}`, { type: blob.type });
-  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-}
+const Pic = ({ src, alt, save }) => <button type="button" className="pic" aria-label={`${alt}: відкрити на весь екран`} onClick={e => view(e.currentTarget.firstChild, { save })}><img src={src} alt={alt} /></button>;
 
 const when = t => { const d = S.iso(new Date(t)); return d === S.iso() ? S.time(t) : `${S.dateLabel(d)}, ${S.time(t)}`; };
 const ChatRow = ({ c, onOpen, onDelete }) => <div className="row">
@@ -97,7 +94,7 @@ export default function Assistant({ open, onClose }) {
 
   return <Sheet open={open} title={all ? 'Розмови' : 'Котик'} onClose={onClose} className="tall" right={<button type="button" className={'round' + (all ? ' main' : '')} aria-label="Усі розмови" aria-pressed={all} onClick={() => setAll(!all)}><History /></button>} foot={all ? null :
     <div className="composer">
-      {img && <div className="attached"><img src={img} alt="Додане фото" /><button type="button" className="round" aria-label="Прибрати фото" onClick={() => setImg(null)}><X /></button></div>}
+      {img && <div className="attached"><Pic src={img} alt="Додане фото" /><button type="button" className="round" aria-label="Прибрати фото" onClick={() => setImg(null)}><X /></button></div>}
       <textarea rows={1} value={t} onChange={e => setT(e.target.value)} aria-label="Повідомлення" placeholder="Запитай або попроси намалювати" maxLength={6000} />
       <div className="tools">
         <button type="button" className="round" aria-label="Додати фото" onClick={() => file.current.click()}><ImagePlus /></button>
@@ -116,7 +113,7 @@ export default function Assistant({ open, onClose }) {
       : <div className="chat" onPointerDown={hold} onWheel={hold}>
         <button type="button" className="link" onClick={fresh}>Нова розмова</button>
         {list.map(m => <div key={m.id} className={'msg ' + m.who}>
-          {m.img && <img src={m.img} alt={m.who === 'me' ? 'Твоє фото' : 'Малюнок котика'} />}
+          {m.img && <Pic src={m.img} alt={m.who === 'me' ? 'Твоє фото' : 'Малюнок котика'} save={m.who === 'ai'} />}
           {m.lost && !m.img && <p className="lost">{m.who === 'me' ? 'Фото' : 'Малюнок'} у хмарі не зберігається</p>}
           {m.hungry ? <div className="hungry"><CatLamp hungry className="small" /><b>Котик зголоднів</b><p>{m.err}</p></div> : m.err ? <p className="late">{m.err}</p> : m.text && (m.id === typing ? <Typed t={m.text} onStep={follow} onDone={() => setTyping(null)} /> : <Text t={m.text} />)}
           {m.recipe && m.id !== typing && <div className="two"><DoBtn kind="main" text="У покупки" did="У списку" on={S.inShop(m.recipe.ing.map(i => i.name))} onClick={() => S.addShop(m.recipe.ing.map(i => i.name))} />
