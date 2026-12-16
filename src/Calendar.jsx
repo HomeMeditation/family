@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, spring } from './ui.jsx';
 
@@ -12,7 +12,7 @@ export function Month({ off, setOff, last = Infinity, rows, cell }) {
   const dir = useRef(0), swiped = useRef(false);
   const turn = n => { if (off + n > last) return; dir.current = n; setOff(off + n); };
   return <div className="cal">
-    <div className="month-nav"><Btn onClick={() => turn(-1)}>Раніше</Btn><b aria-live="polite">{first.toLocaleDateString('uk', { month: 'long', year: 'numeric' })}</b><Btn disabled={off >= last} onClick={() => turn(1)}>Пізніше</Btn></div>
+    <div className="month-nav"><button type="button" className="round" aria-label="Попередній місяць" onClick={() => turn(-1)}><ChevronLeft /></button><b aria-live="polite">{first.toLocaleDateString('uk', { month: 'long', year: 'numeric' })}</b><button type="button" className="round" aria-label="Наступний місяць" disabled={off >= last} onClick={() => turn(1)}><ChevronRight /></button></div>
     <motion.div key={off} className="month" style={rows && { gridTemplateRows: `auto repeat(${rows}, 44px)` }}
       initial={dir.current ? { x: dir.current * 36, opacity: 0 } : false} animate={{ x: 0, opacity: 1 }} transition={spring}
       drag="x" dragDirectionLock dragConstraints={{ left: 0, right: 0 }} dragElastic={0.35} dragMomentum={false}

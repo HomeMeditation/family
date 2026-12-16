@@ -10,6 +10,7 @@ import CatLamp from './CatLamp.jsx';
 import CatFace from './CatFace.jsx';
 import Assistant from './Assistant.jsx';
 import { CalendarSheet, Soon, YearAgo } from './Dates.jsx';
+import { QuestionCard, QuestionSheet } from './Question.jsx';
 
 export const MOODS = [null, ['Важко'], ['Сумно'], ['Так собі'], ['Добре'], ['Чудово']];
 export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['walk', 'Прогулянка'], ['help', 'Допомога']];
@@ -45,6 +46,7 @@ export default function Today({ go }) {
       {mine && <Btn kind="wide soft" onClick={() => setSheet('need')}>{mine.need ? `Мені треба: ${needName(mine)}` : 'Що мені зараз треба?'}</Btn>}
     </section>
 
+    <QuestionCard onOpen={() => setSheet('ask')} />
     <Soon onOpen={() => setSheet('cal')} />
     <YearAgo onOpen={day => setSheet('cal ' + day)} />
 
@@ -71,6 +73,7 @@ export default function Today({ go }) {
 
     <Assistant open={sheet === 'ai'} onClose={() => setSheet(null)} />
     <Settings open={sheet === 'set'} onClose={() => setSheet(null)} />
+    <QuestionSheet open={sheet === 'ask'} onClose={() => setSheet(null)} />
     <CalendarSheet open={!!sheet?.startsWith('cal')} day={sheet?.slice(4)} onClose={() => setSheet(null)} />
     <Sheet open={sheet === 'need'} title="Що тобі треба?" onClose={() => setSheet(null)}>{mine && <Need m={mine} />}</Sheet>
   </>;
