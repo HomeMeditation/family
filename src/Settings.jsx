@@ -4,6 +4,7 @@ import * as Y from './sync.js';
 import * as P from './push.js';
 import * as T from './theme.js';
 import * as V from './vault.js';
+import * as Pics from './pics.js';
 import { JoinSheet } from './App.jsx';
 import { Btn, Field, Seg, Sheet, Switch, toast, useStore } from './ui.jsx';
 
@@ -16,11 +17,11 @@ function Body() {
   const [mode, setMode] = useState(T.getMode);
   const on = k => e => { const v = e.target.value; set({ ...f, [k]: v }); if (v.trim()) S.patch('home', { [k]: v.trim() }); };
   const save = async () => {
-    const fl = new File([JSON.stringify({ app: 'family', records: S.all() })], `dim-${S.iso()}.json`, { type: 'application/json' });
+    const fl = new File([JSON.stringify({ app: 'family', records: await Pics.wholeAll(S.all()) })], `dim-${S.iso()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [fl] })) { try { await navigator.share({ files: [fl] }); } catch { /* скасовано */ } return; }
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(fl), download: fl.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const load = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; try { const j = JSON.parse(await x.text()); if (j.app !== 'family') throw 0; toast(`Оновлено записів: ${S.merge(j.records, true)}`); } catch { toast('Це не файл копії «Дому»'); } };
+  const load = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; try { const j = JSON.parse(await x.text()); if (j.app !== 'family') throw 0; toast(`Оновлено записів: ${S.merge(await Pics.absorb(j.records), true)}`); } catch { toast('Це не файл копії «Дому»'); } };
   return <>
     <p className="label">Цей телефон</p>
     <Seg label="Чий це телефон" value={S.getMe()} onChange={S.setMe} options={order.map(w => [w, S.nameOf(w)])} />

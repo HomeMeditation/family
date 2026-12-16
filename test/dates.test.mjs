@@ -9,6 +9,12 @@ test('щорічна дата: наступний раз і роки', () => {
   assert.ok(S.isOn(r, '2031-03-10')); assert.ok(!S.isOn(r, '2031-03-11'));
 });
 test('29 лютого у звичайний рік святкуємо 28-го', () => { const f = { date: '2028-02-29', yearly: true }; assert.equal(S.nextOf(f, '2027-01-01'), '2027-02-28'); assert.equal(S.nextOf(f, '2028-01-01'), '2028-02-29'); assert.ok(S.isOn(f, '2027-02-28')); });
+test('скільки разом: повні роки на сьогодні, а не ті, що будуть', () => {
+  const a = { title: 'Наша річниця', date: '2027-03-10', yearly: true, year: 2019 };
+  assert.equal(S.passed(a, '2026-12-16'), 'Разом 7 років'); assert.equal(S.passed(a, '2027-03-10'), 'Разом 8 років'); assert.equal(S.passed(a, '2019-12-16'), 'Разом 9 місяців');
+  assert.equal(S.passed({ ...a, title: 'День народження', year: 2004 }, '2026-12-16'), 'Зараз 22 роки'); assert.equal(S.passed({ ...a, title: 'Переїзд', year: 2025 }, '2026-12-16'), 'Минуло 1 рік');
+  assert.equal(S.passed({ ...a, year: 0 }, '2026-12-16'), ''); assert.equal(S.passed({ ...a, yearly: false }, '2027-12-16'), '');
+});
 test('разова дата: лише свій день, минулі в кінці списку', () => {
   const day = n => { const d = new Date(); d.setDate(d.getDate() + n); return S.iso(d); };
   S.put('date', { title: 'була', date: day(-3), yearly: false }); S.put('date', { title: 'пізніше', date: day(9), yearly: false }); S.put('date', { title: 'скоро', date: day(2), yearly: false });

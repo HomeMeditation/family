@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Angry, CalendarDays, Cat, Frown, Laugh, Meh, MessageCircle, Settings as Gear, ShoppingBasket, Smile, Sparkles, UtensilsCrossed } from 'lucide-react';
+import { CalendarDays, Cat, MessageCircle, Settings as Gear, ShoppingBasket, Sparkles, UtensilsCrossed } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, CheckBtn, Chips, Field, Group, Row, Sheet, toast } from './ui.jsx';
 import { feed, lastFeed, dueCare } from './CatPage.jsx';
 import { toggleTask } from './Tasks.jsx';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
+import CatFace from './CatFace.jsx';
 import Assistant from './Assistant.jsx';
-import { MonthSheet, Soon } from './Dates.jsx';
+import { CalendarSheet, Soon, YearAgo } from './Dates.jsx';
 
-export const MOODS = [null, ['Важко', Angry], ['Сумно', Frown], ['Так собі', Meh], ['Добре', Smile], ['Чудово', Laugh]];
+export const MOODS = [null, ['Важко'], ['Сумно'], ['Так собі'], ['Добре'], ['Чудово']];
 export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['walk', 'Прогулянка'], ['help', 'Допомога']];
 export const moodId = (d, w) => `mood-${d}-${w}`;
 
@@ -36,15 +37,16 @@ export default function Today({ go }) {
     <button type="button" className={'scene g' + avg} onClick={() => setSheet('ai')}><CatLamp /><p>{HOME[avg][0]}</p><span className="ask"><MessageCircle aria-hidden="true" />Запитати котика</span></button>
 
     <section className="card moods" aria-label="Наш настрій">
-      <div className="card-head"><h2>Наш настрій</h2><button type="button" className="link" onClick={() => setSheet('cal')}><CalendarDays aria-hidden="true" />Місяць</button></div>
+      <div className="card-head"><h2>Наш настрій</h2><button type="button" className="link" onClick={() => setSheet('cal')}><CalendarDays aria-hidden="true" />Календар</button></div>
       <div className="rings"><Ring name={S.nameOf(me)} m={mine} empty="Як ти?" /><Ring name={S.nameOf(you)} m={yours} empty="Ще мовчить" /></div>
       <div className="faces" role="group" aria-label="Мій настрій">
-        {MOODS.map((m, i) => { if (!m) return null; const I = m[1]; return <button type="button" key={i} className={'m' + i} aria-pressed={mine?.level === i} onClick={() => setMood(i)}><I aria-hidden="true" /><span>{m[0]}</span></button>; })}
+        {MOODS.map((m, i) => m && <button type="button" key={i} aria-pressed={mine?.level === i} onClick={() => setMood(i)}><CatFace mood={i} /><span>{m[0]}</span></button>)}
       </div>
       {mine && <Btn kind="wide soft" onClick={() => setSheet('need')}>{mine.need ? `Мені треба: ${needName(mine)}` : 'Що мені зараз треба?'}</Btn>}
     </section>
 
     <Soon onOpen={() => setSheet('cal')} />
+    <YearAgo onOpen={day => setSheet('cal ' + day)} />
 
     <div className="bento">
       <section className={'card cat-card' + (photo ? ' has-photo' : '')}>
@@ -69,7 +71,7 @@ export default function Today({ go }) {
 
     <Assistant open={sheet === 'ai'} onClose={() => setSheet(null)} />
     <Settings open={sheet === 'set'} onClose={() => setSheet(null)} />
-    <MonthSheet open={sheet === 'cal'} onClose={() => setSheet(null)} />
+    <CalendarSheet open={!!sheet?.startsWith('cal')} day={sheet?.slice(4)} onClose={() => setSheet(null)} />
     <Sheet open={sheet === 'need'} title="Що тобі треба?" onClose={() => setSheet(null)}>{mine && <Need m={mine} />}</Sheet>
   </>;
 }
@@ -77,11 +79,11 @@ export default function Today({ go }) {
 const needName = m => NEEDS.find(n => n[0] === m?.need)?.[1].toLowerCase();
 // Кільце заповнюється від «важко» (1/5) до «чудово» (5/5). Слово поруч повторює те саме, тож колір не єдина підказка.
 function Ring({ name, m, empty }) {
-  const I = m && MOODS[m.level][1], len = 2 * Math.PI * 44;
+  const len = 2 * Math.PI * 44;
   return <div className="ring">
     <div className="ring-box"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" />
       {m && <motion.circle cx="50" cy="50" r="44" className={'s' + m.level} strokeDasharray={len} initial={{ strokeDashoffset: len }} animate={{ strokeDashoffset: len * (1 - m.level / 5) }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }} />}</svg>
-      {I ? <I className={'c' + m.level} aria-hidden="true" /> : <i />}</div>
+      {m ? <motion.div key={m.level} className="ring-cat" initial={{ scale: 0.7 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}><CatFace mood={m.level} plain /></motion.div> : <i />}</div>
     <b>{name}</b><span>{m ? MOODS[m.level][0] : empty}</span>
     {m && (m.need || m.note) && <small>{[m.need && `Треба: ${needName(m)}`, m.note].filter(Boolean).join('. ')}</small>}
   </div>;

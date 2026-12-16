@@ -3,6 +3,7 @@
 import * as S from './store.js';
 import { config } from './firebase.js';
 import { announce } from './push.js';
+import * as Pics from './pics.js';
 
 const ls = globalThis.localStorage, CODE = 'family-code', CURSOR = 'family-cursor';
 const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -34,9 +35,10 @@ export async function start() {
   try {
     const { F, db } = await connect();
     const since = Math.max(0, (+ls.getItem(CURSOR) || 0) - 60000);   // запас на записи, що прийшли не по черзі
-    stop = F.onSnapshot(F.query(F.collection(db, 'families', code, 'records'), F.where('srv', '>', F.Timestamp.fromMillis(since))), { includeMetadataChanges: true }, snap => {
+    stop = F.onSnapshot(F.query(F.collection(db, 'families', code, 'records'), F.where('srv', '>', F.Timestamp.fromMillis(since))), { includeMetadataChanges: true }, async snap => {
       const docs = snap.docChanges().map(c => c.doc);
-      S.merge(docs.map(decode).filter(Boolean));
+      S.merge(await Pics.absorb(docs.map(decode).filter(Boolean)));
+      if (code !== getCode()) return;
       const max = Math.max(+ls.getItem(CURSOR) || 0, ...docs.map(d => d.data().srv?.toMillis() || 0));
       if (max) ls.setItem(CURSOR, max);
       setStatus(snap.metadata.fromCache ? 'offline' : 'ok');
@@ -59,14 +61,15 @@ export async function flush() {
     for (const id of S.dirty()) {
       const mine = S.all()[id];
       if (!mine) { S.clean(id); continue; }
+      const full = await Pics.whole(mine); if (!full) continue;
       const ref = F.doc(db, 'families', code, 'records', id);
       const newer = await limit(F.runTransaction(db, async t => {
         const cur = await t.get(ref);
         if (cur.exists() && cur.data().upd >= mine.upd) return decode(cur);
-        t.set(ref, { json: JSON.stringify(mine), upd: mine.upd, srv: F.serverTimestamp() });
+        t.set(ref, { json: JSON.stringify(full), upd: mine.upd, srv: F.serverTimestamp() });
         return null;
       }));
-      if (newer) S.merge([newer]); else announce(mine);
+      if (newer) S.merge(await Pics.absorb([newer])); else announce(mine);
       S.clean(id, mine.upd);
     }
   } catch { if (navigator.onLine === false) setStatus('offline'); } finally { busy = false; }
@@ -84,14 +87,15 @@ export async function joinFamily(code) {
   const all = await F.getDocsFromServer(F.collection(db, 'families', code, 'records'));
   stop?.(); stop = null;
   ls.removeItem(CURSOR); ls.setItem(CODE, code);
-  S.replaceAll(all.docs.map(decode).filter(Boolean));
+  S.replaceAll(await Pics.absorb(all.docs.map(decode).filter(Boolean)));
   start();
   return true;
 }
 
 export function init() {
   if (!config) return;
-  S.upgrade();
+  S.upgrade(); Pics.tidy();
+  Pics.setCloud(async id => { const code = getCode(); if (!code) return null; const { F, db } = await connect(); const d = await limit(F.getDoc(F.doc(db, 'families', code, 'records', id))); return d.exists() ? decode(d) : null; });
   const wake = () => { if (document.visibilityState === 'visible') { start(); flush(); } };
   let t; S.subscribe(() => { if (S.dirty().length) { clearTimeout(t); t = setTimeout(flush, 400); } });
   addEventListener('online', wake); document.addEventListener('visibilitychange', wake); setInterval(wake, 30000);

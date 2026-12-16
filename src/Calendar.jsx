@@ -26,7 +26,7 @@ export function Month({ off, setOff, last = Infinity, rows, cell }) {
   </div>;
 }
 
-const monthOff = s => { const d = S.fromIso(s), n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
+export const monthOff = s => { const d = S.fromIso(s), n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
 const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return S.iso(d); };
 const full = s => { const t = S.fromIso(s).toLocaleDateString('uk', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 const shown = s => (Math.abs(S.daysTo(s)) <= 1 || S.fromIso(s).getFullYear() !== new Date().getFullYear() ? S.dateLabel(s) : full(s));

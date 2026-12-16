@@ -98,11 +98,30 @@ const inYear = (r, y) => { const [, m, d] = r.date.split('-').map(Number); retur
 export const isOn = (r, day) => (r.yearly ? inYear(r, +day.slice(0, 4)) === day : r.date === day);
 export function nextOf(r, from = iso()) { if (!r.yearly) return r.date; const y = +from.slice(0, 4), d = inYear(r, y); return d >= from ? d : inYear(r, y + 1); }
 export const yearsOn = (r, day) => (r.yearly ? Math.max(0, +day.slice(0, 4) - (r.year || +r.date.slice(0, 4))) : 0);
+// Скільки вже минуло на сьогодні: повні роки, а в перший рік — місяці. Для річниці це «Разом», для дня народження — «Зараз»
+export function passed(r, day = iso()) {
+  const y0 = r.year || +r.date.slice(0, 4), n = +day.slice(0, 4) - y0 - (inYear(r, +day.slice(0, 4)) > day ? 1 : 0);
+  if (!r.yearly || n < 0) return '';
+  const [, m, d] = r.date.split('-').map(Number), mon = (+day.slice(0, 4) - y0) * 12 + +day.slice(5, 7) - m - (+day.slice(8) < d ? 1 : 0);
+  const t = n ? plural(n, 'рік', 'роки', 'років') : mon > 0 ? plural(mon, 'місяць', 'місяці', 'місяців') : '';
+  return t && `${/річниц|весілл|разом|стосунк|знайом/i.test(r.title) ? 'Разом' : /народж|котик|кота|кішк/i.test(r.title) ? 'Зараз' : 'Минуло'} ${t}`;
+}
+// «84 дні до 10 березня»
+export function untilDay(r, day) {
+  const n = daysTo(day), d = fromIso(day).toLocaleDateString('uk', { day: 'numeric', month: 'long', ...(!r.yearly && fromIso(day).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+  return n < 0 ? dateLabel(day) : n === 0 ? 'Сьогодні' : n === 1 ? `Завтра, ${d}` : `${plural(n, 'день', 'дні', 'днів')} до ${d}`;
+}
 // Найближчі спершу, минулі разові в кінці
 export const dates = () => { const t = iso(), k = list('date').map(r => ({ r, day: nextOf(r, t) })); return [...k.filter(x => x.day >= t).sort((a, b) => a.day.localeCompare(b.day)), ...k.filter(x => x.day < t).sort((a, b) => b.day.localeCompare(a.day))]; };
 const PL = new Intl.PluralRules('uk');
 export const plural = (n, one, few, many) => `${n} ${{ one, few }[PL.select(n)] || many}`;
 export const inDays = s => { const n = daysTo(s); return n < 2 ? dateLabel(s) : `Через ${plural(n, 'день', 'дні', 'днів')}`; };
+
+// ---------- Спогади ----------
+// { date, text, pic }: pic — назва фото з pics.js
+export const memories = day => list('memory').filter(m => m.date === day).sort((a, b) => a.at - b.at);
+// Те, що було цього дня в попередні роки, новіше спершу
+export const yearsAgo = (day = iso()) => list('memory').filter(m => m.date.slice(4) === day.slice(4) && m.date < day).sort((a, b) => b.date.localeCompare(a.date));
 
 // ---------- Покупки ----------
 // Не додає вдруге те, що вже чекає у списку.

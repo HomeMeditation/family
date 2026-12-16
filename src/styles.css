@@ -128,12 +128,12 @@ button.row-main:active { background: var(--fill2); }
 .two { display: flex; gap: 10px; } .two.gap { margin-top: 12px; } .foot.first { padding-top: 0; } .two .btn { flex: 1; padding: 0 10px; }
 
 /* ---- Настрій ---- */
+.cat-face { display: block; width: 100%; height: auto; stroke-width: initial; }
 .faces { display: flex; }
 .faces button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 0; border-radius: 18px; color: var(--text2); transition: transform .16s; }
 .faces button:active { transform: scale(.93); }
-.faces svg { width: 34px; height: 34px; stroke-width: 1.7; } .faces span { font-size: .72rem; font-weight: 500; }
+.faces svg { width: 46px; height: 46px; transition: transform .25s cubic-bezier(.3,1.6,.5,1); } .faces [aria-pressed=true] svg { transform: scale(1.1); } .faces span { font-size: .72rem; font-weight: 500; }
 .faces button[aria-pressed=true] { background: var(--fill2); color: var(--text); }
-.faces [aria-pressed=true].m1 svg, .c1 { color: var(--m1); } .faces [aria-pressed=true].m2 svg, .c2 { color: var(--m2); } .faces [aria-pressed=true].m3 svg, .c3 { color: var(--m3); } .faces [aria-pressed=true].m4 svg, .c4 { color: var(--m4); } .faces [aria-pressed=true].m5 svg, .c5 { color: var(--m5); }
 .b1 { background: var(--m1) !important; } .b2 { background: var(--m2) !important; } .b3 { background: var(--m3) !important; } .b4 { background: var(--m4) !important; } .b5 { background: var(--m5) !important; }
 .month-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; } .month-nav .btn { min-height: 44px; padding: 0 14px; font-size: .9rem; }
 .month { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
@@ -143,8 +143,17 @@ button.row-main:active { background: var(--fill2); }
 .month p { display: flex; justify-content: center; gap: 4px; margin-top: 5px; } .month i, .legend i { width: 10px; height: 10px; border-radius: 50%; background: var(--fill2); }
 .md { padding: 4px 0 7px; min-height: 48px; border-radius: 13px; font-size: .88rem; font-variant-numeric: tabular-nums; } .md span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; } .md p { min-height: 10px; margin-top: 2px; }
 .md.ev span { background: var(--accent); color: var(--on-accent); font-weight: 650; } .md[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--accent); } .md.now i:not([class]), .md.now i[class=""] { background: var(--card); }
-.mood-dot { display: grid; place-items: center; width: 44px; flex: none; margin-right: -12px; } .mood-dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--fill2); }
+.list:has(.mood-dot) .row-icon { width: 40px; }
+.mood-dot { display: grid; place-items: center; width: 56px; flex: none; padding-left: 12px; margin-right: -4px; } .mood-dot svg { width: 38px; height: 38px; } .mood-dot i { width: 14px; height: 14px; border-radius: 50%; background: var(--fill2); }
 .soon { margin-top: 12px; }
+.sub-line { display: block; }
+.md.mem span { box-shadow: inset 0 0 0 2px var(--accent); } .md.ev.mem span { box-shadow: 0 0 0 2px var(--sheet), 0 0 0 3.5px var(--accent); }
+.legend.marks { padding-bottom: 0; } .legend b { width: 16px; height: 16px; border-radius: 50%; } .legend .ev { background: var(--accent); } .legend .mem { box-shadow: inset 0 0 0 2px var(--accent); }
+.photo { display: block; width: 100%; border-radius: 22px; overflow: hidden; } img.photo, .photo img { display: block; width: 100%; height: auto; max-height: 420px; object-fit: cover; } .photo.none { min-height: 180px; padding: 20px; background: var(--fill2); color: var(--text2); }
+.memory { margin-top: 12px; padding: 10px; border-radius: 30px; background: var(--card); box-shadow: var(--shadow); } .memory p { padding: 10px 8px 0; white-space: pre-wrap; overflow-wrap: anywhere; } .memory footer { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 0 8px; color: var(--text2); font-size: .86rem; } .memory footer .link { margin: 0; }
+.group + .btn.wide:has(svg), .memory + .btn.wide { margin-top: 12px; }
+.mem-pick { margin: 0 0 18px; } .photo + .mem-pick { margin-top: 12px; }
+.ago { display: flex; align-items: center; gap: 14px; width: 100%; margin-top: 12px; padding: 10px 16px 10px 10px; color: var(--text); } .ago .photo { width: 76px; height: 76px; min-height: 0; padding: 0; flex: none; object-fit: cover; border-radius: 20px; } .ago > span:last-child { min-width: 0; padding-left: 6px; } .ago b { display: block; } .ago span span { color: var(--text2); font-size: .92rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 14px 16px; font-size: .86rem; color: var(--text2); } .legend span { display: flex; align-items: center; gap: 6px; }
 
 /* ---- Їжа, кіт, бажання ---- */
@@ -256,7 +265,7 @@ html.locked .toast-wrap { bottom: calc(var(--bar-y) + 128px + var(--kb, 0px)); }
 .ring-box > svg:first-child { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .ring-box > svg:first-child circle { fill: none; stroke: var(--track); stroke-width: 9; stroke-linecap: round; }
 .ring-box > svg:first-child .s1 { stroke: var(--m1); } .ring-box > svg:first-child .s2 { stroke: var(--m2); } .ring-box > svg:first-child .s3 { stroke: var(--m3); } .ring-box > svg:first-child .s4 { stroke: var(--m4); } .ring-box > svg:first-child .s5 { stroke: var(--m5); }
-.ring-box > svg:last-child:not(:first-child) { width: 46px; height: 46px; stroke-width: 1.7; position: relative; } .ring-box i { width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
+.ring-cat { position: relative; width: 68px; } .ring-box i { width: 10px; height: 10px; border-radius: 50%; background: var(--track); }
 .ring b { font-weight: 650; max-width: 100%; overflow-wrap: anywhere; } .ring span { color: var(--text2); font-size: .9rem; } .ring small { color: var(--text2); font-size: .8rem; margin-top: 3px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .moods .faces { border-top: .5px solid var(--sep); padding-top: 10px; margin: 0 -6px; } .moods .btn { margin-top: 10px; }
 .bento { display: grid; grid-template-columns: 1.12fr 1fr; gap: 12px; margin-top: 12px; }

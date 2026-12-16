@@ -10,6 +10,12 @@ export async function shrink(file, side = 900, q = 0.8) {
   } finally { URL.revokeObjectURL(url); }
 }
 
+// Для спогадів: запис у базі не може бути більшим за 700 000 символів
+export async function shrinkFor(file, max = 560000) {
+  for (const [side, q] of [[1400, 0.8], [1200, 0.74], [1000, 0.68], [800, 0.6]]) { const s = await shrink(file, side, q); if (s.length <= max) return s; }
+  throw new Error('завелике');
+}
+
 // На айфоні відкриває «Поділитися», звідки зображення можна зберегти у «Фото».
 export async function saveImage(src) {
   const blob = await (await fetch(src)).blob(), file = new File([blob], `dim-${Date.now()}.${blob.type.split('/')[1]}`, { type: blob.type });
