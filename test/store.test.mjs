@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as S from '../src/store.js';
+import * as Y from '../src/sync.js';
 
 test('злиття: новіший запис перемагає, видалення не воскресає', () => {
   const id = S.put('task', { title: 'a' });
@@ -26,4 +27,17 @@ test('бронь видно лише тому, хто дарує', () => {
   assert.equal(S.canSeeReserve({ owner: 'a' }, 'a'), false);
   assert.equal(S.canSeeReserve({ owner: 'a' }, 'b'), true);
   assert.equal(S.canSeeReserve({ owner: 'both' }, 'b'), false);
+});
+test('черга: своє чекає відправлення, чуже ні', () => {
+  const id = S.put('task', { title: 'x' });
+  assert.ok(S.dirty().includes(id));
+  S.clean(id, S.get(id).upd - 1); assert.ok(S.dirty().includes(id), 'змінене під час відправлення лишається в черзі');
+  S.clean(id, S.get(id).upd); assert.ok(!S.dirty().includes(id));
+  S.merge([{ id: 'r', type: 'task', upd: 1 }]); assert.ok(!S.dirty().includes('r'));
+  S.merge([{ id: 'f', type: 'task', upd: 1 }], true); assert.ok(S.dirty().includes('f'));
+});
+test('сімейний код', () => {
+  const c = Y.newCode();
+  assert.equal(Y.cleanCode(' ' + Y.prettyCode(c).toUpperCase() + '\n'), c);
+  assert.equal(Y.cleanCode('abc'), null);
 });

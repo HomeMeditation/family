@@ -1,19 +1,25 @@
 // Усі дані — записи { id, type, upd, by, del, ... }. Кожен запис самостійний і має час зміни:
 // дві копії (два айфони) зливаються через merge(), новіший запис перемагає.
-const KEY = 'family-data', ME = 'family-me';
+const KEY = 'family-data', ME = 'family-me', DIRTY = 'family-dirty';
 const ls = globalThis.localStorage;
 const read = (k, d) => { try { return JSON.parse(ls.getItem(k)) ?? d; } catch { return d; } };
 
 let data = ls ? read(KEY, {}) : {};
 let me = ls ? read(ME, null) : null;       // 'a' або 'b' — хто користується цим телефоном
+let queue = new Set(ls ? read(DIRTY, []) : []);   // змінене тут, але ще не відправлене в базу
 let version = 0;
 const subs = new Set();
 let failed = false;
 
 function commit() {
-  try { ls?.setItem(KEY, JSON.stringify(data)); failed = false; } catch { failed = true; }
+  try { ls?.setItem(KEY, JSON.stringify(data)); ls?.setItem(DIRTY, JSON.stringify([...queue])); failed = false; } catch { failed = true; }
   version++; subs.forEach(f => f());
 }
+export const ping = () => { version++; subs.forEach(f => f()); };
+export const dirty = () => [...queue];
+export function clean(id, upd) { if (upd === undefined || data[id]?.upd === upd) { queue.delete(id); ls?.setItem(DIRTY, JSON.stringify([...queue])); } }
+export function dirtyAll() { queue = new Set(Object.keys(data)); commit(); }
+export function replaceAll(records) { data = {}; queue = new Set(); for (const r of records) data[r.id] = r; me = null; ls?.removeItem(ME); commit(); }
 export const saveFailed = () => failed;
 export const subscribe = f => { subs.add(f); return () => subs.delete(f); };
 export const getVersion = () => version;
@@ -25,21 +31,22 @@ export const all = () => data;
 
 export function put(type, fields, id = uid()) {
   const now = Date.now();
-  data = { ...data, [id]: { at: now, by: me, ...data[id], ...fields, id, type, del: false, upd: now } };
-  commit();
+  data = { ...data, [id]: { at: now, by: me, ...data[id], ...fields, id, type, del: false, upd: Math.max(now, (data[id]?.upd || 0) + 1) } };
+  queue.add(id); commit();
   return id;
 }
 export const patch = (id, fields) => data[id] && put(data[id].type, fields, id);
 export function remove(id) {
   if (!data[id]) return;
-  data = { ...data, [id]: { ...data[id], del: true, upd: Date.now() } };
-  commit();
+  data = { ...data, [id]: { ...data[id], del: true, upd: Math.max(Date.now(), data[id].upd + 1) } };
+  queue.add(id); commit();
 }
-export function merge(records) {
+// local = записи прийшли з файлу копії, тож їх треба ще відправити в базу
+export function merge(records, local = false) {
   const next = { ...data }; let n = 0;
   for (const r of Object.values(records || {})) {
     if (!r || typeof r.id !== 'string' || typeof r.type !== 'string' || typeof r.upd !== 'number') continue;
-    if (!next[r.id] || r.upd > next[r.id].upd) { next[r.id] = r; n++; }
+    if (!next[r.id] || r.upd > next[r.id].upd) { next[r.id] = r; n++; local ? queue.add(r.id) : queue.delete(r.id); }
   }
   if (n) { data = next; commit(); }
   return n;

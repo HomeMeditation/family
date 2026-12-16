@@ -158,11 +158,14 @@ button.row-main:active { background: var(--fill2); }
 .field input::-webkit-date-and-time-value { text-align: left; }
 .field input:focus, .field textarea:focus { outline: none; } .field:focus-within label { color: var(--accent); }
 
+.field.code p { font: 500 1.05rem/1.6 ui-monospace, Menlo, monospace; padding: 2px 0 8px; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.foot + .btn.wide { margin-top: 12px; }
+
 /* ---- Повідомлення, вітання ---- */
 .toast-wrap { position: fixed; z-index: 30; left: 14px; right: 14px; bottom: calc(var(--bar-y) + var(--bar-h) + 12px); display: grid; place-items: center; pointer-events: none; }
 .toast { pointer-events: auto; border-radius: 25px; min-height: 50px; padding: 6px 20px; display: flex; align-items: center; font-weight: 500; font-size: .95rem; background: rgba(62,48,80,.82); }
 .toast button { color: var(--accent); font-weight: 600; min-height: 44px; margin: -6px -12px -6px 4px; padding: 0 12px; }
-.welcome { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; } .welcome .lead { color: var(--text2); margin: 8px 0 24px; font-size: 1.1rem; } .welcome .btn { margin-top: 20px; }
+.welcome { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; } .welcome .lead { color: var(--text2); margin: 8px 0 24px; font-size: 1.1rem; } .welcome .btn { margin-top: 12px; } .welcome .list + .btn { margin-top: 20px; }
 
 /* ---- Доступність iOS ---- */
 @media (prefers-reduced-transparency: reduce) { :root { --glass: #2b2136; --sheet: #221a2d; } .toast { background: #3a2d4a; } }

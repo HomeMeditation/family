@@ -1,0 +1,97 @@
+// Обмін між айфонами. Головна копія — на телефоні (store.js), тож застосунок працює й без інтернету,
+// а незбережені в базі зміни чекають у черзі й відправляються, щойно з'явиться зв'язок.
+import * as S from './store.js';
+import { config } from './firebase.js';
+
+const ls = globalThis.localStorage, CODE = 'family-code', CURSOR = 'family-cursor';
+const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
+export const newCode = () => [...crypto.getRandomValues(new Uint8Array(24))].map(n => ABC[n % 32]).join('');
+export const cleanCode = t => { const c = t.toLowerCase().replace(/[^a-z0-9]/g, ''); return /^[a-z2-9]{24}$/.test(c) ? c : null; };
+export const prettyCode = c => c.match(/.{4}/g).join('-');
+
+export const available = !!config;
+export const getCode = () => ls?.getItem(CODE) || null;
+let status = 'off', api = null, stop = null, busy = false;   // off | connecting | ok | offline
+const setStatus = s => { if (s !== status) { status = s; S.ping(); } };
+export const getStatus = () => status;
+
+async function connect() {
+  if (api) return api;
+  const [{ initializeApp }, A, F] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
+  const app = initializeApp(config), auth = A.getAuth(app);
+  await auth.authStateReady();
+  if (!auth.currentUser) await A.signInAnonymously(auth);
+  return (api = { F, db: F.getFirestore(app) });
+}
+const decode = d => { try { const r = JSON.parse(d.data().json); return r.id === d.id ? r : null; } catch { return null; } };
+
+export async function start() {
+  const code = getCode();
+  if (!config || !code || stop) return;
+  stop = () => {};
+  setStatus('connecting');
+  try {
+    const { F, db } = await connect();
+    const since = Math.max(0, (+ls.getItem(CURSOR) || 0) - 60000);   // запас на записи, що прийшли не по черзі
+    stop = F.onSnapshot(F.query(F.collection(db, 'families', code, 'records'), F.where('srv', '>', F.Timestamp.fromMillis(since))), { includeMetadataChanges: true }, snap => {
+      const docs = snap.docChanges().map(c => c.doc);
+      S.merge(docs.map(decode).filter(Boolean));
+      const max = Math.max(+ls.getItem(CURSOR) || 0, ...docs.map(d => d.data().srv?.toMillis() || 0));
+      if (max) ls.setItem(CURSOR, max);
+      setStatus(snap.metadata.fromCache ? 'offline' : 'ok');
+    }, () => { stop = null; setStatus('offline'); });
+    flush();
+  } catch { stop = null; setStatus('offline'); }
+}
+
+// iOS може приспати застосунок посеред запиту, і відповідь не прийде ніколи. Не чекаємо довше 15 с:
+// повторне відправлення безпечне, бо порівнюється час зміни.
+const limit = p => new Promise((ok, no) => { const t = setTimeout(() => no(new Error('timeout')), 15000); p.then(ok, no).finally(() => clearTimeout(t)); });
+
+// Відправляє чергу. Якщо в базі вже новіша версія запису, лишаємо її.
+export async function flush() {
+  const code = getCode();
+  if (busy || !api || !code || !S.dirty().length) return;
+  busy = true;
+  const { F, db } = api;
+  try {
+    for (const id of S.dirty()) {
+      const mine = S.all()[id];
+      if (!mine) { S.clean(id); continue; }
+      const ref = F.doc(db, 'families', code, 'records', id);
+      const newer = await limit(F.runTransaction(db, async t => {
+        const cur = await t.get(ref);
+        if (cur.exists() && cur.data().upd >= mine.upd) return decode(cur);
+        t.set(ref, { json: JSON.stringify(mine), upd: mine.upd, srv: F.serverTimestamp() });
+        return null;
+      }));
+      if (newer) S.merge([newer]);
+      S.clean(id, mine.upd);
+    }
+  } catch { if (navigator.onLine === false) setStatus('offline'); } finally { busy = false; }
+}
+
+export function createFamily() {
+  ls.setItem(CODE, newCode()); ls.removeItem(CURSOR);
+  S.dirtyAll(); start();
+}
+// Приєднання: спершу переконуємось, що така сім'я є, і лише тоді замінюємо записи цього телефона.
+export async function joinFamily(code) {
+  const { F, db } = await connect();
+  const snap = await F.getDocFromServer(F.doc(db, 'families', code, 'records', 'home'));
+  if (!snap.exists()) return false;
+  const all = await F.getDocsFromServer(F.collection(db, 'families', code, 'records'));
+  stop?.(); stop = null;
+  ls.removeItem(CURSOR); ls.setItem(CODE, code);
+  S.replaceAll(all.docs.map(decode).filter(Boolean));
+  start();
+  return true;
+}
+
+export function init() {
+  if (!config) return;
+  const wake = () => { if (document.visibilityState === 'visible') { start(); flush(); } };
+  let t; S.subscribe(() => { if (S.dirty().length) { clearTimeout(t); t = setTimeout(flush, 400); } });
+  addEventListener('online', wake); document.addEventListener('visibilitychange', wake); setInterval(wake, 30000);
+  start();
+}

@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import * as S from './store.js';
-import { Btn, Field, Seg, Sheet, toast } from './ui.jsx';
+import * as Y from './sync.js';
+import { JoinSheet } from './App.jsx';
+import { Btn, Field, Seg, Sheet, toast, useStore } from './ui.jsx';
 
 export default function Settings({ open, onClose }) { return <Sheet open={open} title="Налаштування" onClose={onClose}><Body /></Sheet>; }
 function Body() {
@@ -12,7 +14,7 @@ function Body() {
     if (navigator.canShare?.({ files: [fl] })) { try { await navigator.share({ files: [fl] }); } catch { /* скасовано */ } return; }
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(fl), download: fl.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const load = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; try { const j = JSON.parse(await x.text()); if (j.app !== 'family') throw 0; toast(`Оновлено записів: ${S.merge(j.records)}`); } catch { toast('Це не файл копії «Дому»'); } };
+  const load = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; try { const j = JSON.parse(await x.text()); if (j.app !== 'family') throw 0; toast(`Оновлено записів: ${S.merge(j.records, true)}`); } catch { toast('Це не файл копії «Дому»'); } };
   return <>
     <p className="label">Цей телефон</p>
     <Seg label="Чий це телефон" value={S.getMe()} onChange={S.setMe} options={[['a', S.nameOf('a')], ['b', S.nameOf('b')]]} />
@@ -21,9 +23,30 @@ function Body() {
       <Field label="Друге імʼя" value={f.b} onChange={on('b')} maxLength={20} />
       <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
+    {Y.available && <Family />}
     <p className="label">Дані</p>
     <div className="two"><Btn onClick={save}>Зберегти копію</Btn><Btn onClick={() => file.current.click()}>Відкрити копію</Btn></div>
     <input ref={file} type="file" accept=".json,application/json" hidden onChange={load} />
-    <p className="foot">Зараз записи зберігаються лише на цьому телефоні. Рецепти з пошуку надає TheMealDB.</p>
+    <p className="foot">{Y.getCode() ? '' : 'Зараз записи зберігаються лише на цьому телефоні. '}Рецепти з пошуку надає TheMealDB.</p>
+  </>;
+}
+
+const STATUS = { off: 'Очікує', connecting: 'Підключаю…', ok: 'Синхронізовано', offline: 'Немає звʼязку. Зміни відправляться пізніше' };
+function Family() {
+  useStore();
+  const [join, setJoin] = useState(false);
+  const code = Y.getCode(), waiting = S.dirty().length;
+  const share = async () => {
+    const text = Y.prettyCode(code);
+    if (navigator.share) { try { await navigator.share({ text }); } catch { /* скасовано */ } return; }
+    try { await navigator.clipboard.writeText(text); toast('Код скопійовано'); } catch { toast('Виділи код і скопіюй'); }
+  };
+  return <><p className="label">Два телефони</p>
+    {code ? <>
+      <div className="list form"><div className="field code"><label>Сімейний код</label><p>{Y.prettyCode(code)}</p></div></div>
+      <p className="foot" role="status">{Y.getStatus() === 'ok' && waiting ? 'Відправляю зміни…' : STATUS[Y.getStatus()]}. Хто знає код, бачить усі записи, тож не показуй його стороннім.</p>
+      <Btn kind="wide" onClick={share}>Надіслати код</Btn>
+    </> : <div className="two"><Btn kind="main" onClick={Y.createFamily}>Створити код</Btn><Btn onClick={() => setJoin(true)}>Ввести код</Btn></div>}
+    <JoinSheet open={join} onClose={() => setJoin(false)} warn />
   </>;
 }

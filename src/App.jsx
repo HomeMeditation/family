@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, MotionConfig } from 'motion/react';
 import { Cat, CookingPot, Gift, House, ListChecks, Plus } from 'lucide-react';
 import * as S from './store.js';
-import { Field, Toasts, spring, toast, useStore } from './ui.jsx';
+import * as Y from './sync.js';
+import { Btn, Field, Sheet, Toasts, spring, toast, useStore } from './ui.jsx';
 import Today from './Today.jsx';
 import Tasks from './Tasks.jsx';
 import Food from './Food.jsx';
@@ -10,7 +11,7 @@ import CatPage from './CatPage.jsx';
 import Wishes from './Wishes.jsx';
 
 const TABS = [['today', 'Сьогодні', House, Today], ['tasks', 'Справи', ListChecks, Tasks], ['food', 'Їжа', CookingPot, Food], ['cat', 'Кіт', Cat, CatPage], ['wish', 'Бажання', Gift, Wishes]];
-const ADD = { tasks: 'Нова справа', food: 'Додати', cat: 'Новий запис про кота', wish: 'Нове бажання' };
+const ADD = { tasks: 'Нова справа', food: 'Новий запис про їжу', cat: 'Новий запис про кота', wish: 'Нове бажання' };
 
 export default function App() {
   useStore();
@@ -27,12 +28,12 @@ export default function App() {
     if (t === tab && !s) return scrollTo({ top: 0, behavior: 'smooth' });
     setTab(t); setSub(s); setAdd(0); scrollTo(0, 0);
   };
-  const ready = S.getMe() && S.get('home');
+  const ready = S.getMe() && S.get('home'), joined = !S.getMe() && Y.getCode() && S.get('home');
   const Page = TABS.find(t => t[0] === tab)[3];
   return (
     <MotionConfig reducedMotion="user">
       <div className="bg" aria-hidden="true" />
-      {!ready ? <Welcome /> : <>
+      {joined ? <WhoAreYou /> : !ready ? <Welcome /> : <>
         <main key={tab} className="page"><Page go={go} sub={sub} add={add} /></main>
         <div className="bar-fade" aria-hidden="true" />
         <div className="bar">
@@ -62,6 +63,7 @@ export function useAdd(add, fn) {
 function Welcome() {
   const h = S.get('home');
   const [f, set] = useState({ a: h?.a || '', b: h?.b || '', cat: h?.cat || '' });
+  const [join, setJoin] = useState(false);
   const on = k => e => set({ ...f, [k]: e.target.value });
   const ok = f.a.trim() && f.b.trim() && f.cat.trim();
   return (
@@ -74,6 +76,28 @@ function Welcome() {
         <Field label="Як звати кота" value={f.cat} onChange={on('cat')} maxLength={20} />
       </div>
       <button className="btn main wide" disabled={!ok}>Почати</button>
+      {Y.available && <Btn kind="wide" onClick={() => setJoin(true)}>У мене є сімейний код</Btn>}
+      <JoinSheet open={join} onClose={() => setJoin(false)} />
     </form>
   );
+}
+
+function WhoAreYou() {
+  return <div className="page welcome"><h1>Готово, ви разом</h1><p className="lead">Хто користується цим телефоном?</p>
+    {['a', 'b'].map(w => <Btn key={w} kind="main wide" onClick={() => S.setMe(w)}>{S.nameOf(w)}</Btn>)}</div>;
+}
+
+export function JoinSheet({ open, onClose, warn }) {
+  const [t, setT] = useState(''), [state, setState] = useState('');
+  const code = Y.cleanCode(t);
+  const go = async () => {
+    if (!code) return setState('У коді має бути 24 символи. Перевір, чи скопійовано повністю.');
+    setState('load');
+    try { if (await Y.joinFamily(code)) { setState(''); onClose(); } else setState('Такої сімʼї немає. Перевір код.'); }
+    catch { setState('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.'); }
+  };
+  return <Sheet open={open} title="Сімейний код" onClose={onClose} onSave={go} canSave={!!t.trim() && state !== 'load'}>
+    <div className="list form"><Field label="Встав код з іншого телефона" value={t} onChange={e => { setT(e.target.value); setState(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={60} /></div>
+    <p className="foot" role="status">{state === 'load' ? 'Підключаю…' : state || (warn ? 'Записи на цьому телефоні заміняться сімейними.' : 'Код є в «Налаштуваннях» на телефоні, який уже підключено.')}</p>
+  </Sheet>;
 }
