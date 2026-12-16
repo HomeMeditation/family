@@ -3,7 +3,10 @@ import { motion, MotionConfig } from 'motion/react';
 import { Cat, CookingPot, Gift, House, ListChecks, Plus } from 'lucide-react';
 import * as S from './store.js';
 import * as Y from './sync.js';
-import { Btn, Field, Sheet, Toasts, spring, toast, useStore } from './ui.jsx';
+import * as T from './theme.js';
+import CatLamp from './CatLamp.jsx';
+import TabBar from './TabBar.jsx';
+import { Btn, Field, Sheet, Toasts, toast, useStore } from './ui.jsx';
 import Today from './Today.jsx';
 import Tasks from './Tasks.jsx';
 import Food from './Food.jsx';
@@ -22,10 +25,12 @@ export default function App() {
   useEffect(() => { if (failed) toast('Не вдалося зберегти: на телефоні бракує місця'); }, [failed]);
   // Після опівночі або повернення в застосунок оновлюємо «сьогодні»
   const [, tick] = useState(0);
-  useEffect(() => { const f = () => tick(n => n + 1); document.addEventListener('visibilitychange', f); const h = setInterval(f, 60000); return () => { document.removeEventListener('visibilitychange', f); clearInterval(h); }; }, []);
+  useEffect(() => { const f = () => { T.apply(); tick(n => n + 1); }; document.addEventListener('visibilitychange', f); const h = setInterval(f, 60000); return () => { document.removeEventListener('visibilitychange', f); clearInterval(h); }; }, []);
 
   // Дотик до сповіщення, коли застосунок уже відкритий
   const goRef = useRef();
+  // Клавіатура iOS накриває низ екрана, а не зменшує його: піднімаємо шторки над нею
+  useEffect(() => { const v = window.visualViewport; if (!v) return; const f = () => document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) + 'px'); v.addEventListener('resize', f); v.addEventListener('scroll', f); return () => { v.removeEventListener('resize', f); v.removeEventListener('scroll', f); }; }, []);
   useEffect(() => { const f = e => { if (TABS.some(x => x[0] === e.data?.tab)) goRef.current(e.data.tab); }; navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f); }, []);
 
   const go = (t, s = null) => {
@@ -37,19 +42,12 @@ export default function App() {
   const Page = TABS.find(t => t[0] === tab)[3];
   return (
     <MotionConfig reducedMotion="user">
-      <div className="bg" aria-hidden="true" />
+      <div className="status" aria-hidden="true" />
       {joined ? <WhoAreYou /> : !ready ? <Welcome /> : <>
-        <main key={tab} className="page"><Page go={go} sub={sub} add={add} /></main>
+        <main key={tab} className={'page p-' + tab}><Page go={go} sub={sub} add={add} /></main>
         <div className="bar-fade" aria-hidden="true" />
         <div className="bar">
-          <nav className="glass tabs" aria-label="Розділи">
-            {TABS.map(([k, t, I]) => (
-              <motion.button type="button" key={k} aria-current={k === tab ? 'page' : undefined} onClick={() => go(k)} whileTap={{ scale: 0.94 }}>
-                {k === tab && <motion.span layoutId="lens" className="lens" transition={spring} />}
-                <I aria-hidden="true" /><span>{t}</span>
-              </motion.button>
-            ))}
-          </nav>
+          <TabBar tabs={TABS} tab={tab} go={go} />
           {ADD[tab] && <motion.button type="button" className="glass plus" aria-label={ADD[tab]} onClick={() => setAdd(n => n + 1)} whileTap={{ scale: 0.9 }}><Plus /></motion.button>}
         </div>
       </>}
@@ -73,6 +71,7 @@ function Welcome() {
   const ok = f.a.trim() && f.b.trim() && f.cat.trim();
   return (
     <form className="page welcome" onSubmit={e => { e.preventDefault(); if (!ok) return; S.put('home', { a: f.a.trim(), b: f.b.trim(), cat: f.cat.trim() }, 'home'); S.setMe('a'); }}>
+      <CatLamp />
       <h1>Ласкаво просимо додому</h1>
       <p className="lead">Хто тут живе?</p>
       <div className="list form">
@@ -88,7 +87,7 @@ function Welcome() {
 }
 
 function WhoAreYou() {
-  return <div className="page welcome"><h1>Готово, ви разом</h1><p className="lead">Хто користується цим телефоном?</p>
+  return <div className="page welcome"><CatLamp /><h1>Готово, ви разом</h1><p className="lead">Хто користується цим телефоном?</p>
     {['a', 'b'].map(w => <Btn key={w} kind="main wide" onClick={() => S.setMe(w)}>{S.nameOf(w)}</Btn>)}</div>;
 }
 

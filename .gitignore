@@ -7,3 +7,5 @@ IMG_*
 # закритий ключ підпису сповіщень
 server/.vapid-private.json
 server/.wrangler
+# ключ Gemini для локальної перевірки
+server/.dev.vars*

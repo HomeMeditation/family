@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { Check, ChevronRight, X } from 'lucide-react';
 import * as S from './store.js';
+import CatLamp from './CatLamp.jsx';
 
 export const useStore = () => useSyncExternalStore(S.subscribe, S.getVersion);
 export const spring = { type: 'spring', stiffness: 420, damping: 36 };
@@ -34,7 +35,7 @@ export const CheckBtn = ({ on, label, onClick }) => (
     <span>{on && <motion.span className="check-in" initial={{ scale: 0.4 }} animate={{ scale: 1 }} transition={spring}><Check /></motion.span>}</span>
   </button>
 );
-export const Empty = ({ title, text }) => <div className="empty"><b>{title}</b><p>{text}</p></div>;
+export const Empty = ({ title, text }) => <div className="empty"><CatLamp className="small" /><b>{title}</b><p>{text}</p></div>;
 
 // ---------- Елементи керування ----------
 export const Btn = ({ children, kind = '', ...p }) => <button type="button" className={'btn ' + kind} {...p}>{children}</button>;
@@ -68,11 +69,11 @@ export const Switch = ({ label, on, onChange }) => (
 );
 
 // ---------- Шторка: ✕ ліворуч, ✓ праворуч, як у системних формах ----------
-export function Sheet({ open, onClose, title, onSave, canSave = true, children }) {
+export function Sheet({ open, onClose, title, onSave, canSave = true, className = '', foot, children }) {
   return createPortal(
-    <AnimatePresence>{open && <SheetIn key="s" {...{ onClose, title, onSave, canSave, children }} />}</AnimatePresence>, document.body);
+    <AnimatePresence>{open && <SheetIn key="s" {...{ onClose, title, onSave, canSave, className, foot, children }} />}</AnimatePresence>, document.body);
 }
-function SheetIn({ onClose, title, onSave, canSave, children }) {
+function SheetIn({ onClose, title, onSave, canSave, className, foot, children }) {
   const drag = useDragControls(), ref = useRef(null), close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -92,7 +93,7 @@ function SheetIn({ onClose, title, onSave, canSave, children }) {
   }, []);
   return <>
     <motion.div className="scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
-    <motion.form ref={ref} tabIndex={-1} className="sheet" role="dialog" aria-modal="true" aria-label={title}
+    <motion.form ref={ref} tabIndex={-1} className={'sheet ' + className} role="dialog" aria-modal="true" aria-label={title}
       onSubmit={e => { e.preventDefault(); if (onSave && canSave) onSave(); }}
       initial={{ y: '105%' }} animate={{ y: 0 }} exit={{ y: '105%' }} transition={spring}
       drag="y" dragListener={false} dragControls={drag} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.8 }}
@@ -104,6 +105,7 @@ function SheetIn({ onClose, title, onSave, canSave, children }) {
         {onSave ? <button type="submit" className="round main" disabled={!canSave} aria-label="Зберегти"><Check /></button> : <span className="round ghost" />}
       </div>
       <div className="sheet-body">{children}</div>
+      {foot}
     </motion.form>
   </>;
 }

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import * as S from './store.js';
 import * as Y from './sync.js';
 import * as P from './push.js';
+import * as T from './theme.js';
 import { JoinSheet } from './App.jsx';
 import { Btn, Field, Seg, Sheet, Switch, toast, useStore } from './ui.jsx';
 
@@ -9,6 +10,7 @@ export default function Settings({ open, onClose }) { return <Sheet open={open} 
 function Body() {
   const [f, set] = useState(() => { const { a, b, cat } = S.home(); return { a, b, cat }; });
   const file = useRef(null);
+  const [mode, setMode] = useState(T.getMode);
   const on = k => e => { const v = e.target.value; set({ ...f, [k]: v }); if (v.trim()) S.patch('home', { [k]: v.trim() }); };
   const save = async () => {
     const fl = new File([JSON.stringify({ app: 'family', records: S.all() })], `dim-${S.iso()}.json`, { type: 'application/json' });
@@ -24,6 +26,9 @@ function Body() {
       <Field label="Друге імʼя" value={f.b} onChange={on('b')} maxLength={20} />
       <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
+    <p className="label">Вигляд</p>
+    <Seg label="Вигляд" value={mode} onChange={m => { T.setMode(m); setMode(m); }} options={[['auto', 'За часом'], ['day', 'День'], ['night', 'Вечір']]} />
+    {mode === 'auto' && <p className="foot">Вечірній вигляд вмикається о {T.DAY_TO}:00 і триває до {T.DAY_FROM}:00.</p>}
     {Y.available && <Family />}
     <Push />
     <p className="label">Дані</p>

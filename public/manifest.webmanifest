@@ -1,7 +1,7 @@
 {
   "name": "Дім", "short_name": "Дім", "description": "Сімейний органайзер", "lang": "uk",
   "start_url": "./", "scope": "./", "display": "standalone",
-  "background_color": "#06030b", "theme_color": "#06030b",
+  "background_color": "#f7eadf", "theme_color": "#48757a",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }

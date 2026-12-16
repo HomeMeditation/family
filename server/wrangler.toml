@@ -12,7 +12,10 @@ ORIGINS = "https://homemeditation.github.io,http://localhost:8125"
 FB_PROJECT = "family-dim"
 FB_KEY = "AIzaSyDuEyaffYVilZBiywGYXenUvCcXcj_TcL8"
 VAPID_PUBLIC = "BH8P7bF_2N3OcQUR28Gzozh7wvioH-iPhusocP4zp38pLotoh_-6ohOhoHvakdH5jTRUtZm-rllD1Cad3QwUgEA"
-# VAPID_PRIVATE — секрет, задається командою wrangler secret put
+# Через кому: основна модель і запасні, якщо основна перевантажена
+AI_TEXT = "gemini-4-hydrogen,gemini-3.1-flash-lite,gemini-3.5-flash-lite"
+AI_IMAGE = "gemini-nano-banana-3,gemini-nano-banana-2.1"
+# Секрети задаються командою wrangler secret put: VAPID_PRIVATE, GEMINI_KEY, GEMINI_KEY_DRAW
 
 [[kv_namespaces]]
 binding = "KV"

@@ -2,8 +2,9 @@ import { useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Camera } from 'lucide-react';
 import * as S from './store.js';
-import { Btn, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
+import { Btn, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
 import { useAdd } from './App.jsx';
+import { shrink } from './image.js';
 
 const todayFeeds = () => S.list('feed').filter(f => S.iso(new Date(f.at)) === S.iso());
 export const lastFeed = () => todayFeeds()[0];
@@ -15,18 +16,6 @@ export function feed() {
 }
 const SUPPLIES = [['Корм для кота', 'Корм'], ['Наповнювач для лотка', 'Наповнювач'], ['Смаколики для кота', 'Смаколики']];
 const kg = n => n.toLocaleString('uk', { maximumFractionDigits: 2 }) + ' кг';
-
-// Фото зменшуємо, щоб не забивало пам'ять телефона.
-async function shrink(file) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image(); img.src = url; await img.decode();
-    const k = Math.min(1, 900 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.78);
-  } finally { URL.revokeObjectURL(url); }
-}
 
 export default function CatPage({ add }) {
   const ed = useEditor(), setEdit = ed.show;
@@ -54,7 +43,7 @@ export default function CatPage({ add }) {
     <Group title="Здоровʼя">
       {care.map(c => { const late = c.next && S.daysTo(c.next) <= 0; return <Row key={c.id} title={c.title} sub={c.next ? <span className={late ? 'late' : ''}>{S.dateLabel(c.next)}</span> : c.last ? `Зроблено: ${S.dateLabel(c.last).toLowerCase()}` : 'Без дати'} onClick={() => { setKind('care'); setEdit(c); }} right={c.next ? null : undefined} lead={null} chevron />; })}
       {care.filter(c => c.next && S.daysTo(c.next) <= 7).map(c => <div className="pad" key={'d' + c.id}><Btn kind="wide" onClick={() => doneCare(c)}>Зроблено: {c.title}</Btn></div>)}
-      {!care.length && <Empty title="Щеплення, ліки, ветеринар" text="Додай дату плюсом, і вона зʼявиться на головній за тиждень." />}
+      {!care.length && <Row title="Щеплення, ліки, ветеринар" sub="Додай дату плюсом, і вона зʼявиться на головній за тиждень" />}
     </Group>
 
     {weights.length > 0 && <Group title="Вага">
