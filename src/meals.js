@@ -1,39 +1,63 @@
-// Відкрита база рецептів TheMealDB. Вона англомовна, тому пошук і продукти перекладає невеликий словник.
-const API = 'https://www.themealdb.com/api/json/v1/1/';
-const call = async p => { const r = await fetch(API + p); if (!r.ok) throw new Error(r.status); return (await r.json()).meals || []; };
+// Рецепти: страви TheMealDB з українськими назвами (tools/meals.mjs), переклад і власні рецепти котика (server/cook.js).
+import { getCode } from './sync.js';
+import { SURE, rank, relayout, words } from './search.js';
 
-export const CATS = [['Chicken', 'Курка'], ['Beef', 'Яловичина'], ['Pork', 'Свинина'], ['Seafood', 'Риба'], ['Pasta', 'Паста'], ['Vegetarian', 'Без мʼяса'], ['Breakfast', 'Сніданки'], ['Dessert', 'Десерти']];
+const API = 'https://www.themealdb.com/api/json/v1/1/', IMG = 'https://www.themealdb.com/images/media/meals/';
+const SERVER = import.meta.env?.DEV ? 'http://localhost:8787' : 'https://family-push.lavrykpl.workers.dev';
 
-const DICT = {
-  'chicken': 'курка', 'chicken breast': 'куряче філе', 'chicken breasts': 'куряче філе', 'chicken thighs': 'курячі стегна', 'beef': 'яловичина', 'minced beef': 'яловичий фарш', 'ground beef': 'яловичий фарш', 'pork': 'свинина', 'bacon': 'бекон', 'ham': 'шинка', 'sausages': 'ковбаски', 'salmon': 'лосось', 'tuna': 'тунець', 'cod': 'тріска', 'prawns': 'креветки', 'shrimp': 'креветки', 'fish': 'риба',
-  'egg': 'яйця', 'eggs': 'яйця', 'egg yolks': 'яєчні жовтки', 'egg white': 'яєчний білок', 'milk': 'молоко', 'butter': 'масло', 'unsalted butter': 'несолоне масло', 'cream': 'вершки', 'double cream': 'жирні вершки', 'heavy cream': 'жирні вершки', 'sour cream': 'сметана', 'yogurt': 'йогурт', 'greek yogurt': 'грецький йогурт', 'cheese': 'сир', 'parmesan': 'пармезан', 'parmesan cheese': 'пармезан', 'cheddar cheese': 'чедер', 'mozzarella': 'моцарела', 'feta': 'фета', 'ricotta': 'рикота',
-  'onion': 'цибуля', 'onions': 'цибуля', 'red onions': 'червона цибуля', 'red onion': 'червона цибуля', 'spring onions': 'зелена цибуля', 'shallots': 'шалот', 'garlic': 'часник', 'garlic clove': 'часник', 'garlic cloves': 'часник', 'carrot': 'морква', 'carrots': 'морква', 'potato': 'картопля', 'potatoes': 'картопля', 'tomato': 'помідори', 'tomatoes': 'помідори', 'cherry tomatoes': 'помідори чері', 'chopped tomatoes': 'різані томати', 'tomato puree': 'томатна паста', 'tomato paste': 'томатна паста', 'passata': 'пасата', 'cucumber': 'огірок', 'cabbage': 'капуста', 'broccoli': 'броколі', 'cauliflower': 'цвітна капуста', 'mushrooms': 'гриби', 'spinach': 'шпинат', 'celery': 'селера', 'leek': 'цибуля-порей', 'aubergine': 'баклажан', 'egg plants': 'баклажани', 'courgettes': 'кабачки', 'zucchini': 'кабачок', 'pumpkin': 'гарбуз', 'red pepper': 'червоний перець', 'green pepper': 'зелений перець', 'peas': 'горошок', 'lentils': 'сочевиця', 'red lentils': 'червона сочевиця', 'chickpeas': 'нут', 'kidney beans': 'червона квасоля', 'beetroot': 'буряк', 'avocado': 'авокадо', 'lettuce': 'салат',
-  'lemon': 'лимон', 'lemons': 'лимони', 'lemon juice': 'лимонний сік', 'lime': 'лайм', 'apples': 'яблука', 'apple': 'яблуко', 'banana': 'банан', 'strawberries': 'полуниця', 'raspberries': 'малина', 'blueberries': 'чорниця', 'orange': 'апельсин', 'raisins': 'родзинки', 'walnuts': 'волоські горіхи', 'almonds': 'мигдаль', 'ground almonds': 'мелений мигдаль', 'coconut milk': 'кокосове молоко',
-  'flour': 'борошно', 'plain flour': 'борошно', 'self-raising flour': 'борошно з розпушувачем', 'sugar': 'цукор', 'caster sugar': 'дрібний цукор', 'brown sugar': 'коричневий цукор', 'icing sugar': 'цукрова пудра', 'honey': 'мед', 'yeast': 'дріжджі', 'baking powder': 'розпушувач', 'bicarbonate of soda': 'сода', 'vanilla extract': 'ванільний екстракт', 'dark chocolate': 'чорний шоколад', 'chocolate': 'шоколад', 'cocoa': 'какао', 'rice': 'рис', 'basmati rice': 'рис басматі', 'pasta': 'паста', 'spaghetti': 'спагеті', 'noodles': 'локшина', 'bread': 'хліб', 'breadcrumbs': 'панірувальні сухарі', 'oats': 'вівсянка', 'cornstarch': 'крохмаль', 'cornflour': 'крохмаль', 'puff pastry': 'листкове тісто',
-  'oil': 'олія', 'olive oil': 'оливкова олія', 'extra virgin olive oil': 'оливкова олія', 'vegetable oil': 'олія', 'sunflower oil': 'соняшникова олія', 'salt': 'сіль', 'sea salt': 'морська сіль', 'pepper': 'перець', 'black pepper': 'чорний перець', 'water': 'вода', 'soy sauce': 'соєвий соус', 'mustard': 'гірчиця', 'dijon mustard': 'діжонська гірчиця', 'vinegar': 'оцет', 'mayonnaise': 'майонез', 'chicken stock': 'курячий бульйон', 'beef stock': 'яловичий бульйон', 'vegetable stock': 'овочевий бульйон', 'white wine': 'біле вино', 'red wine': 'червоне вино', 'ginger': 'імбир', 'paprika': 'паприка', 'smoked paprika': 'копчена паприка', 'cumin': 'зіра', 'turmeric': 'куркума', 'cinnamon': 'кориця', 'nutmeg': 'мускатний горіх', 'oregano': 'орегано', 'thyme': 'чебрець', 'rosemary': 'розмарин', 'basil': 'базилік', 'parsley': 'петрушка', 'dill': 'кріп', 'coriander': 'кінза', 'bay leaf': 'лавровий лист', 'bay leaves': 'лавровий лист', 'chilli powder': 'мелений чилі',
-};
-const SEARCH = { 'борщ': 'borscht', 'суп': 'soup', 'пиріг': 'pie', 'торт': 'cake', 'салат': 'salad', 'піца': 'pizza', 'млинці': 'pancakes', 'карі': 'curry', 'рагу': 'stew', 'бургер': 'burger', 'лазанья': 'lasagne', 'різото': 'risotto', 'омлет': 'omelette', 'печиво': 'cookies', 'вареники': 'dumplings', 'стейк': 'steak' };
-const REV = Object.fromEntries(Object.entries(DICT).reverse().map(([e, u]) => [u, e]));
+export const CATS = [['ua', 'Українські'], ['Chicken', 'Курка'], ['Beef', 'Яловичина'], ['Pork', 'Свинина'], ['Seafood', 'Риба'], ['Pasta', 'Паста'], ['Vegetarian', 'Без мʼяса'], ['Breakfast', 'Сніданки'], ['Dessert', 'Десерти']];
+const CAT = { ...Object.fromEntries(CATS), Vegan: 'Без мʼяса', Lamb: 'Баранина', Goat: 'Козлятина', Starter: 'Закуска', Side: 'Гарнір', Miscellaneous: '' };
+// Класика, якої в базі немає: рецепт складає котик
+export const CLASSIC = ['Сирники', 'Деруни', 'Вареники з картоплею', 'Вареники з вишнями', 'Голубці', 'Котлети по-київськи', 'Капусняк', 'Зелений борщ', 'Куліш', 'Банош', 'Гречаники', 'Крученики', 'Печеня по-домашньому', 'Курячий бульйон з локшиною', 'Млинці з сиром', 'Оладки на кефірі', 'Холодець', 'Вінегрет', 'Налисники', 'Пампушки з часником', 'Узвар', 'Медівник', 'Пляцок з яблуками', 'Сирна запіканка'];
 
-export const ua = en => { const t = DICT[en.trim().toLowerCase()]; return t ? t[0].toUpperCase() + t.slice(1) : en.trim(); };
-export function toEnglish(q) {
-  const s = q.trim().toLowerCase();
-  if (!/[а-яіїєґ]/.test(s)) return s;
-  return SEARCH[s] || REV[s] || null;
+const big = s => s && s[0].toUpperCase() + s.slice(1);
+let index;
+export const load = () => (index ||= import('./meals-index.json').then(({ default: x }) => {
+  const ing = new Map(x.ing), w = x.ing.map(([en, uk]) => [...words(uk), ...words(en)]);
+  return { ing, docs: x.meals.map(([id, title, en, img, c, a, list]) => ({ id: String(id), title, img: IMG + img, cat: x.cats[c], area: x.areas[a], t: words(title), e: words(en), c: words(CAT[x.cats[c]] || ''), i: list.flatMap(n => w[n]) })) };
+}).catch(e => { index = null; throw e; }));
+
+export const byCat = async c => (await load()).docs.filter(d => (c === 'ua' ? d.area === 'Ukrainian' : c === 'Vegetarian' ? ['Vegetarian', 'Vegan'].includes(d.cat) : d.cat === c));
+const strong = r => r.length > 0 && r[0].m >= SURE;
+// Шукаємо тут-таки на телефоні; ok — знайдене справді схоже на запит
+export async function find(q) {
+  const { docs } = await load(); const r = rank(docs, q);
+  if (!strong(r)) { const x = rank(docs, relayout(q)); if (strong(x)) return { list: x.map(x => x.d), ok: true, exact: true, said: big(relayout(q)) }; }
+  return { list: r.map(x => x.d), ok: strong(r) };
 }
-const short = m => ({ id: m.idMeal, title: m.strMeal, img: m.strMealThumb });
-export const byCat = async c => (await call('filter.php?c=' + encodeURIComponent(c))).map(short);
-export async function search(q) {
-  const e = encodeURIComponent(q);
-  // Спершу за назвою, потім за головним продуктом
-  const [a, b] = await Promise.all([call('search.php?s=' + e), call('filter.php?i=' + encodeURIComponent(q.replace(/ /g, '_'))).catch(() => [])]);
-  const seen = new Set();
-  return [...a, ...b].filter(m => !seen.has(m.idMeal) && seen.add(m.idMeal)).map(short);
+
+const WHY = { not_yours: 'Котик підключений до іншої сімʼї.', quota: 'Ліміт Gemini на зараз вичерпано. Спробуй пізніше.', busy: 'У Google зараз велика черга. Спробуй за хвилину.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.' };
+async function cook(body) {
+  const code = getCode(); if (!code) throw new Error('Спершу створи сімейний код у «Налаштуваннях».');
+  let r; try { r = await fetch(SERVER + '/cook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000), body: JSON.stringify({ code, ...body }) }); } catch { throw new Error('Немає звʼязку. Перевір інтернет.'); }
+  if (!r.ok) throw new Error(WHY[await r.text()] || 'Котик не впорався. Спробуй ще раз.');
+  return r.json();
 }
-export async function full(id) {
-  const [m] = await call('lookup.php?i=' + encodeURIComponent(id));
+const memo = new Map(), once = (k, f) => { if (!memo.has(k)) memo.set(k, f().catch(e => { memo.delete(k); throw e; })); return memo.get(k); };
+const plain = q => q.trim().slice(0, 80);
+
+// Котик пояснює, що мали на увазі: { dish, words } або { none }
+export const guess = q => once('f:' + plain(q).toLowerCase(), () => cook({ find: plain(q) }));
+export async function findMore(g) {
+  const { docs } = await load(), seen = new Map(), exact = rank(docs, g.dish).some(x => x.m >= SURE && x.s > 0.65); // саме ця страва, а не продукт у складі
+  for (const [n, w] of [g.dish, ...(g.words || []).filter(w => w.length > 3)].entries()) for (const x of rank(docs, w)) if (x.m >= SURE && !seen.has(x.d.id)) seen.set(x.d.id, [x.s - n * 0.08, x.d]);
+  return { exact, list: [...seen.values()].sort((a, b) => b[0] - a[0]).slice(0, exact ? 40 : 12).map(x => x[1]) };
+}
+export const invent = q => once('d:' + plain(q).toLowerCase(), async () => { const r = await cook({ dish: plain(q) }); if (r.none) throw new Error('Схоже, це не страва. Спробуй назвати інакше.'); return { title: r.title, ing: r.ing, steps: r.steps, note: [r.time, r.serves && `порцій: ${r.serves}`].filter(Boolean).join(', '), link: '', en: false, cat: true }; });
+
+const translate = id => once('m:' + id, () => cook({ id }));
+async function original(id) {
+  const r = await fetch(API + 'lookup.php?i=' + encodeURIComponent(id)), m = r.ok && (await r.json()).meals?.[0];
   if (!m) throw new Error('empty');
-  const ing = [];
-  for (let i = 1; i <= 20; i++) { const n = (m['strIngredient' + i] || '').trim(); if (n) ing.push({ name: ua(n), amount: (m['strMeasure' + i] || '').trim() }); }
+  const names = await load().then(x => x.ing, () => new Map()), ing = [];
+  for (let i = 1; i <= 20; i++) { const n = (m['strIngredient' + i] || '').trim(); if (n) ing.push({ name: names.get(n.toLowerCase()) || n, amount: (m['strMeasure' + i] || '').trim() }); }
   return { src: 'mealdb:' + m.idMeal, title: m.strMeal, img: m.strMealThumb, link: m.strSource || m.strYoutube || '', ing, steps: (m.strInstructions || '').replace(/\r/g, '').trim(), en: true };
 }
+// Рецепт українською; якщо котик не відповів — оригінал із поясненням чому (en: true, why)
+export async function full(d) {
+  const [o, t] = await Promise.allSettled([original(d.id), translate(d.id)]);
+  if (o.status === 'rejected' && t.status === 'rejected') throw o.reason;
+  const base = o.value || { src: 'mealdb:' + d.id, img: d.img, link: '' };
+  return t.value ? { ...base, ...t.value, en: false } : { ...base, title: d.title || base.title, why: 'Поки що англійською. ' + t.reason.message };
+}
+export const uk = r => translate(r.src.replace('mealdb:', '')).then(t => ({ ...t, en: false }));

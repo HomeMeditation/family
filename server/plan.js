@@ -8,9 +8,9 @@ mode:
 - "new": the user wants a new picture ("намалюй…", "згенеруй…", "хочу побачити спальню з…").
 prompt (English; empty for "talk"): a self-contained instruction for an image model. For "edit" say exactly what to change and how, resolving words like "they" or "darker" from context. Never add anything that was not asked for.
 photo: true if the existing picture is needed for the result (always for "edit"; for "new" only when the user refers to it, e.g. "намалюй цього кота в космосі").`;
-const json = (model, system_instruction, input, schema) => ({ model, store: false, system_instruction, input, generation_config: { thinking_level: 'minimal' }, response_format: { type: 'text', mime_type: 'application/json', schema } });
+export const json = (model, system_instruction, input, schema, thinking_level = 'minimal') => ({ model, store: false, system_instruction, input, generation_config: { thinking_level }, response_format: { type: 'text', mime_type: 'application/json', schema } });
 const text = res => (res?.steps || []).filter(s => s.type === 'model_output').flatMap(s => s.content || []).map(c => c.text || '').join('');
-const parse = res => { try { return JSON.parse(text(res)); } catch { return null; } };
+export const parse = res => { try { return JSON.parse(text(res)); } catch { return null; } };
 
 export const routeRequest = (input, model) => json(model, ROUTE, input.map(s => ({ ...s, content: s.content.filter(c => c.type === 'text') })).filter(s => s.content.length),
   { type: 'object', properties: { mode: { type: 'string', enum: ['talk', 'new', 'edit'] }, prompt: { type: 'string' }, photo: { type: 'boolean' } }, required: ['mode', 'prompt', 'photo'] });

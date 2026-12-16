@@ -12,7 +12,7 @@ export function toggleTask(t) {
 }
 
 export default function Tasks({ sub, add }) {
-  const [kind, setKind] = useState(sub || 'home');
+  const [kind, setKind] = useState(sub || 'us');
   const ed = useEditor(), setEdit = ed.show;
   const [pick, setPick] = useState(null);
   useAdd(add, () => setEdit({ title: '', date: '', who: 'both', kind, note: '' }));
@@ -25,7 +25,7 @@ export default function Tasks({ sub, add }) {
     sub={[t.date && !t.done && S.dateLabel(t.date), t.who !== 'both' && S.nameOf(t.who), t.note].filter(Boolean).join(' · ')} />;
   return <>
     <header className="top"><h1>Справи</h1></header>
-    <Seg label="Вид справ" value={kind} onChange={setKind} options={[['home', 'По дому'], ['us', 'Для нас']]} />
+    <Seg label="Вид справ" value={kind} onChange={setKind} options={[['us', 'Для нас'], ['home', 'По дому']]} />
     {kind === 'us' && open.length > 1 && <Btn kind="wide" onClick={choose}><Dices aria-hidden="true" />Обери за нас</Btn>}
     {open.length ? <Group><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></Group>
       : <Empty title={kind === 'us' ? 'Що зробимо разом?' : 'Усе зроблено'} text={kind === 'us' ? 'Кіно, поїздка, настолки. Збирайте ідеї тут, а вибрати допоможе кубик.' : 'Натисни плюс, щоб додати справу.'} />}
@@ -50,9 +50,9 @@ function Edit({ item, open, onClose }) {
       <Field label="Нотатка" value={f.note} maxLength={300} onChange={e => set({ ...f, note: e.target.value })} />
     </div>
     <p className="label">Хто</p>
-    <Seg label="Хто" value={f.who} onChange={who => set({ ...f, who })} options={[['both', 'Разом'], ['a', S.nameOf('a')], ['b', S.nameOf('b')]]} />
+    <Seg label="Хто" value={f.who} onChange={who => set({ ...f, who })} options={[['both', 'Разом'], ...S.pair().map(w => [w, S.nameOf(w)])]} />
     <p className="label">Розділ</p>
-    <Seg label="Розділ" value={f.kind} onChange={kind => set({ ...f, kind })} options={[['home', 'По дому'], ['us', 'Для нас']]} />
+    <Seg label="Розділ" value={f.kind} onChange={kind => set({ ...f, kind })} options={[['us', 'Для нас'], ['home', 'По дому']]} />
     {item.id && <Btn kind="bad wide" onClick={() => { del(item.id); onClose(); }}>Видалити</Btn>}
   </>}</Sheet>;
 }

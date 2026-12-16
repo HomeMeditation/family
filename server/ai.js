@@ -77,15 +77,20 @@ export function call(list, key, make, { wait = 45000, step = 6000, once = false 
   });
 }
 
+// Адреса сервера публічна, тож помічник належить одній сім'ї: першій, що ним скористалася після підключення ключа.
+export async function stranger(b, env, familyExists) {
+  const owner = await env.KV.get('ai-family');
+  if (owner) return owner !== b.code && [403, 'not_yours'];
+  if (!await familyExists()) return [404, 'no_family'];
+  await env.KV.put('ai-family', b.code);
+}
+
 export async function ask(b, env, familyExists) {
   const draw = b.draw === true, key = draw ? env.GEMINI_KEY_DRAW : env.GEMINI_KEY;
   if (!key) return [503, draw ? 'no_draw' : 'no_key'];
   const input = clean(b.input);
   if (!input) return [400, 'bad_input'];
-  // Адреса сервера публічна, тож помічник належить одній сім'ї: першій, що ним скористалася після підключення ключа.
-  const owner = await env.KV.get('ai-family');
-  if (owner && owner !== b.code) return [403, 'not_yours'];
-  if (!owner) { if (!await familyExists()) return [404, 'no_family']; await env.KV.put('ai-family', b.code); }
+  const no = await stranger(b, env, familyExists); if (no) return no;
   if (b.route === true) {
     const r = await call(env.AI_ROUTE, key, m => routeRequest(input, m), { wait: 7000, step: 1500 }), plan = r?.ok && readRoute(await r.json().catch(() => null));
     return plan ? [200, JSON.stringify(plan), 'application/json'] : [502, 'busy'];      // застосунок вирішить сам за словами

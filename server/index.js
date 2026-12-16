@@ -3,6 +3,7 @@
 import { eventMessage, reminders, local, KINDS } from './messages.js';
 import { send, goodEndpoint } from './webpush.js';
 import { ask } from './ai.js';
+import { cook } from './cook.js';
 
 const CODE = /^[a-z2-9]{24}$/;
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -50,6 +51,7 @@ async function push(env, s, { title, body, tab, kind }) {
 async function handle(path, b, env) {
   if (!CODE.test(b.code || '')) return [400, 'bad_code'];
   if (path === '/ask') return ask(b, env, () => record(env, b.code, 'home'));
+  if (path === '/cook') return cook(b, env, () => record(env, b.code, 'home'));
   if (path === '/event') {
     if (typeof b.id !== 'string' || !/^[\w-]{1,80}$/.test(b.id)) return [400, 'bad_id'];
     const to = await subs(env, `sub:${b.code}:`);

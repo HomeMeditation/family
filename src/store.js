@@ -65,6 +65,10 @@ export const home = () => get('home') || { a: 'Я', b: 'Ми', cat: 'Кіт' };
 export const nameOf = w => home()[w] || '';
 // Як котикові звертатися: 'm' — він, 'f' — вона. Вибирає сама людина, за іменем не вгадуємо.
 export const formOf = w => get('form-' + w)?.form || '';
+// Власник телефону завжди перший
+export const pair = () => (me === 'b' ? ['b', 'a'] : ['a', 'b']);
+// Підпис імені: за вибором «Він/Вона»; якщо відомо лише про одного, другий підпис протилежний
+export const roleOf = w => { const g = formOf(w) || { m: 'f', f: 'm' }[formOf(other(w))]; return g ? (g === 'm' ? 'Хлопчик' : 'Дівчинка') : w === pair()[0] ? 'Твоє імʼя' : 'Імʼя другої половинки'; };
 // Окремий запис для кожного, щоб два телефони не затерли вибір одне одного.
 export const setForm = form => put('form', { form }, 'form-' + me);
 

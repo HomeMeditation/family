@@ -49,3 +49,11 @@ test('старі назви записів оновлюються один ра�
   assert.equal(S.get('task-old1').at, 5);
   assert.match(S.put('feed', {}), /^feed-/);
 });
+
+test('власник телефону перший, підписи за вибором «Він/Вона»', () => {
+  S.put('home', { a: 'А', b: 'Б', cat: 'К' }, 'home');
+  S.setMe('b'); assert.deepEqual(S.pair(), ['b', 'a']);
+  assert.equal(S.roleOf('b'), 'Твоє імʼя');
+  S.setForm('f'); assert.equal(S.roleOf('b'), 'Дівчинка'); assert.equal(S.roleOf('a'), 'Хлопчик');
+  S.setMe('a'); assert.deepEqual(S.pair(), ['a', 'b']); assert.equal(S.roleOf('a'), 'Хлопчик');
+});

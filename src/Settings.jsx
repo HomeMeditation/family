@@ -11,6 +11,7 @@ export default function Settings({ open, onClose }) { return <Sheet open={open} 
 function Body() {
   useStore();
   const [f, set] = useState(() => { const { a, b, cat } = S.home(); return { a, b, cat }; });
+  const [order] = useState(S.pair); // перемикач не переставляємо просто під пальцем
   const file = useRef(null);
   const [mode, setMode] = useState(T.getMode);
   const on = k => e => { const v = e.target.value; set({ ...f, [k]: v }); if (v.trim()) S.patch('home', { [k]: v.trim() }); };
@@ -22,10 +23,9 @@ function Body() {
   const load = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; try { const j = JSON.parse(await x.text()); if (j.app !== 'family') throw 0; toast(`Оновлено записів: ${S.merge(j.records, true)}`); } catch { toast('Це не файл копії «Дому»'); } };
   return <>
     <p className="label">Цей телефон</p>
-    <Seg label="Чий це телефон" value={S.getMe()} onChange={S.setMe} options={[['a', S.nameOf('a')], ['b', S.nameOf('b')]]} />
+    <Seg label="Чий це телефон" value={S.getMe()} onChange={S.setMe} options={order.map(w => [w, S.nameOf(w)])} />
     <div className="list form">
-      <Field label="Перше імʼя" value={f.a} onChange={on('a')} maxLength={20} />
-      <Field label="Друге імʼя" value={f.b} onChange={on('b')} maxLength={20} />
+      {S.pair().map(w => <Field key={w} label={S.roleOf(w)} value={f[w]} onChange={on(w)} maxLength={20} />)}
       <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
     <p className="label">Як котикові до тебе звертатися</p>

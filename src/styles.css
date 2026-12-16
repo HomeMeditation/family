@@ -92,6 +92,7 @@ button.row-main:active { background: var(--fill2); }
 .check svg { width: 15px; height: 15px; stroke-width: 3.2; }
 .empty { text-align: center; padding: 34px 24px; color: var(--text2); text-wrap: balance; }
 .empty b { color: var(--text); font-size: 1.1rem; font-weight: 650; } .empty p { margin-top: 5px; font-size: .92rem; }
+.said { padding: 14px 4px 0 16px; color: var(--text2); }
 .state { text-align: center; padding: 40px; color: var(--text2); }
 
 /* ---- Кнопки й перемикачі ---- */
@@ -149,6 +150,7 @@ button.row-main:active { background: var(--fill2); }
 .hero { display: block; width: 100%; max-height: 340px; object-fit: cover; border-radius: 28px; }
 .sheet .hero { max-height: 240px; border-radius: 22px; }
 .r-title { font-size: 1.5rem; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; margin: 16px 4px; text-wrap: balance; }
+.r-note { color: var(--text2); margin: -10px 4px 16px; }
 .steps { padding: 0 16px; line-height: 1.5; user-select: text; -webkit-user-select: text; } .steps p + p { margin-top: 12px; }
 .steps + .btn, .group + .btn.wide { margin-top: 22px; }
 .spark { display: block; width: 100%; height: auto; padding: 12px 12px 0; } .spark polyline { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; } .spark circle { fill: var(--accent); }

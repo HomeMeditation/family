@@ -90,12 +90,12 @@ const Need = ({ m }) => <>
 </>;
 
 function MonthSheet({ open, onClose }) {
-  const [off, setOff] = useState(0);
+  const [off, setOff] = useState(0), [p1, p2] = S.pair();
   const dot = (d, w) => { const m = S.get(moodId(d, w)); return <i className={m ? 'b' + m.level : ''} />; };
   const word = (d, w) => { const m = S.get(moodId(d, w)); return `${S.nameOf(w)}: ${m ? MOODS[m.level][0] : 'немає'}`; };
   return <Sheet open={open} title="Наш місяць" onClose={onClose}>
-    <Month off={off} setOff={setOff} last={0} cell={(d, n) => <div key={d} className={d === S.iso() ? 'now' : ''} role="img" aria-label={`${n}. ${word(d, 'a')}, ${word(d, 'b')}`}><span>{n}</span><p>{dot(d, 'a')}{dot(d, 'b')}</p></div>} />
-    <p className="foot">Ліва крапка: {S.nameOf('a')}. Права: {S.nameOf('b')}.</p>
+    <Month off={off} setOff={setOff} last={0} cell={(d, n) => <div key={d} className={d === S.iso() ? 'now' : ''} role="img" aria-label={`${n}. ${word(d, p1)}, ${word(d, p2)}`}><span>{n}</span><p>{dot(d, p1)}{dot(d, p2)}</p></div>} />
+    <p className="foot">Ліва крапка: {S.nameOf(p1)}. Права: {S.nameOf(p2)}.</p>
     <div className="legend">{MOODS.map((m, i) => m && <span key={i}><i className={'b' + i} />{m[0]}</span>)}</div>
   </Sheet>;
 }
