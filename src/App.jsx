@@ -31,7 +31,7 @@ export default function App() {
   // Дотик до сповіщення, коли застосунок уже відкритий
   const goRef = useRef();
   // Клавіатура iOS не зменшує екран, а накриває низ і зсуває видиму частину: --kb піднімає шторки над нею, --vh обмежує їхню висоту видимим
-  useEffect(() => { const v = window.visualViewport; if (!v) return; const f = () => { const st = document.documentElement.style, up = innerHeight - v.height > 80 && v.scale < 1.05; st.setProperty('--kb', Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) + 'px'); up ? st.setProperty('--vh', Math.round(v.height) + 'px') : st.removeProperty('--vh'); document.documentElement.classList.toggle('kb', up); }; v.addEventListener('resize', f); v.addEventListener('scroll', f); return () => { v.removeEventListener('resize', f); v.removeEventListener('scroll', f); }; }, []);
+  useEffect(() => { const v = window.visualViewport; if (!v) return; const f = () => { const st = document.documentElement.style, up = innerHeight - v.height > 80 && v.scale < 1.05; st.setProperty('--kb', Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) + 'px'); up ? st.setProperty('--vh', Math.round(v.height) + 'px') : st.removeProperty('--vh'); document.documentElement.classList.toggle('kb', up); if (up) reveal(); }; v.addEventListener('resize', f); v.addEventListener('scroll', f); addEventListener('focusin', reveal); return () => { removeEventListener('focusin', reveal); v.removeEventListener('resize', f); v.removeEventListener('scroll', f); }; }, []);
   useEffect(() => { const f = e => { if (TABS.some(x => x[0] === e.data?.tab)) goRef.current(e.data.tab); }; navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f); }, []);
 
   useEffect(() => { const f = () => document.documentElement.classList.toggle('pulled', scrollY < 0); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
@@ -58,6 +58,16 @@ export default function App() {
       <Toasts />
     </MotionConfig>
   );
+}
+
+// Поле, в яке пишуть, не має ховатися за нижнім краєм шторки, коли клавіатура її підтискає.
+function reveal() {
+  requestAnimationFrame(() => {
+    const el = document.activeElement, box = el?.matches?.('input,textarea') && el.closest('.sheet-body'); if (!box || !document.documentElement.classList.contains('kb')) return;
+    const r = (el.closest('.field') || el).getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (r.bottom > b.bottom - 14) box.scrollTop += Math.min(r.bottom - b.bottom + 14, r.top - b.top);
+    else if (r.top < b.top) box.scrollTop -= b.top - r.top;
+  });
 }
 
 // Реагує лише на нові натискання «+», а не на відкриття екрана.

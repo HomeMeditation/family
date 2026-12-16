@@ -83,13 +83,16 @@ export function Sheet({ open, onClose, title, onSave, canSave = true, className 
   return createPortal(
     <AnimatePresence>{open && <SheetIn key="s" {...{ onClose, title, onSave, canSave, className, foot, right, children }} />}</AnimatePresence>, document.body);
 }
+const stack = [];   // відкриті шторки: клавіші слухає лише верхня
 function SheetIn({ onClose, title, onSave, canSave, className, foot, right, children }) {
   const drag = useDragControls(), ref = useRef(null), close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
-    const prev = document.activeElement;
+    const prev = document.activeElement, id = {};
+    stack.push(id);
     ref.current?.focus({ preventScroll: true });
     const key = e => {
+      if (stack.at(-1) !== id) return;
       if (e.key === 'Escape') close.current();
       if (e.key !== 'Tab') return;
       const f = [...ref.current.querySelectorAll('button:not(:disabled),input,textarea,a[href]')];
@@ -99,9 +102,9 @@ function SheetIn({ onClose, title, onSave, canSave, className, foot, right, chil
     };
     document.addEventListener('keydown', key);
     document.documentElement.classList.add('locked');
-    return () => { document.removeEventListener('keydown', key); document.documentElement.classList.remove('locked'); prev?.focus?.({ preventScroll: true }); };
+    return () => { document.removeEventListener('keydown', key); stack.splice(stack.indexOf(id), 1); if (!stack.length) document.documentElement.classList.remove('locked'); prev?.focus?.({ preventScroll: true }); };
   }, []);
-  return <>
+  return <div className="layer">
     <motion.div className="scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />
     <motion.form ref={ref} tabIndex={-1} className={'sheet ' + className} role="dialog" aria-modal="true" aria-label={title}
       onSubmit={e => { e.preventDefault(); if (onSave && canSave) onSave(); }}
@@ -117,7 +120,7 @@ function SheetIn({ onClose, title, onSave, canSave, className, foot, right, chil
       <div className="sheet-body">{children}</div>
       {foot}
     </motion.form>
-  </>;
+  </div>;
 }
 
 // ---------- Повідомлення з «Повернути» ----------

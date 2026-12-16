@@ -8,11 +8,11 @@ import { toggleTask } from './Tasks.jsx';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
 import Assistant from './Assistant.jsx';
-import { Month } from './Calendar.jsx';
+import { MonthSheet, Soon } from './Dates.jsx';
 
 export const MOODS = [null, ['Важко', Angry], ['Сумно', Frown], ['Так собі', Meh], ['Добре', Smile], ['Чудово', Laugh]];
 export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['walk', 'Прогулянка'], ['help', 'Допомога']];
-const moodId = (d, w) => `mood-${d}-${w}`;
+export const moodId = (d, w) => `mood-${d}-${w}`;
 
 const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома хочеться чаю', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
 
@@ -43,6 +43,8 @@ export default function Today({ go }) {
       </div>
       {mine && <Btn kind="wide soft" onClick={() => setSheet('need')}>{mine.need ? `Мені треба: ${needName(mine)}` : 'Що мені зараз треба?'}</Btn>}
     </section>
+
+    <Soon onOpen={() => setSheet('cal')} />
 
     <div className="bento">
       <section className={'card cat-card' + (photo ? ' has-photo' : '')}>
@@ -88,14 +90,3 @@ const Need = ({ m }) => <>
   <Chips label="Що тобі треба" value={m.need} options={NEEDS} onChange={need => S.patch(m.id, { need })} />
   <div className="list form"><Field label="Кілька слів, якщо хочеться" area rows={3} maxLength={300} defaultValue={m.note} onChange={e => S.patch(m.id, { note: e.target.value })} /></div>
 </>;
-
-function MonthSheet({ open, onClose }) {
-  const [off, setOff] = useState(0), [p1, p2] = S.pair();
-  const dot = (d, w) => { const m = S.get(moodId(d, w)); return <i className={m ? 'b' + m.level : ''} />; };
-  const word = (d, w) => { const m = S.get(moodId(d, w)); return `${S.nameOf(w)}: ${m ? MOODS[m.level][0] : 'немає'}`; };
-  return <Sheet open={open} title="Наш місяць" onClose={onClose}>
-    <Month off={off} setOff={setOff} last={0} cell={(d, n) => <div key={d} className={d === S.iso() ? 'now' : ''} role="img" aria-label={`${n}. ${word(d, p1)}, ${word(d, p2)}`}><span>{n}</span><p>{dot(d, p1)}{dot(d, p2)}</p></div>} />
-    <p className="foot">Ліва крапка: {S.nameOf(p1)}. Права: {S.nameOf(p2)}.</p>
-    <div className="legend">{MOODS.map((m, i) => m && <span key={i}><i className={'b' + i} />{m[0]}</span>)}</div>
-  </Sheet>;
-}

@@ -92,6 +92,18 @@ export function dateLabel(s) {
   return d.toLocaleDateString('uk', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 }
 
+// ---------- Важливі дати ----------
+// { title, date, yearly, year }: щорічна дата повторюється того самого дня й місяця; year — з якого року рахувати
+const inYear = (r, y) => { const [, m, d] = r.date.split('-').map(Number); return iso(new Date(y, m - 1, Math.min(d, new Date(y, m, 0).getDate()))); };
+export const isOn = (r, day) => (r.yearly ? inYear(r, +day.slice(0, 4)) === day : r.date === day);
+export function nextOf(r, from = iso()) { if (!r.yearly) return r.date; const y = +from.slice(0, 4), d = inYear(r, y); return d >= from ? d : inYear(r, y + 1); }
+export const yearsOn = (r, day) => (r.yearly ? Math.max(0, +day.slice(0, 4) - (r.year || +r.date.slice(0, 4))) : 0);
+// Найближчі спершу, минулі разові в кінці
+export const dates = () => { const t = iso(), k = list('date').map(r => ({ r, day: nextOf(r, t) })); return [...k.filter(x => x.day >= t).sort((a, b) => a.day.localeCompare(b.day)), ...k.filter(x => x.day < t).sort((a, b) => b.day.localeCompare(a.day))]; };
+const PL = new Intl.PluralRules('uk');
+export const plural = (n, one, few, many) => `${n} ${{ one, few }[PL.select(n)] || many}`;
+export const inDays = s => { const n = daysTo(s); return n < 2 ? dateLabel(s) : `Через ${plural(n, 'день', 'дні', 'днів')}`; };
+
 // ---------- Покупки ----------
 // Не додає вдруге те, що вже чекає у списку.
 export function addShop(names) {
