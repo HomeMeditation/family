@@ -13,7 +13,7 @@ export const MOODS = [null, ['Важко', Angry], ['Сумно', Frown], ['Та
 export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['walk', 'Прогулянка'], ['help', 'Допомога']];
 const moodId = (d, w) => `mood-${d}-${w}`;
 
-const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома спокійно', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
+const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома хочеться чаю', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
 
 export default function Today({ go }) {
   const [sheet, setSheet] = useState(null);
@@ -32,7 +32,7 @@ export default function Today({ go }) {
         <h1>{h < 5 ? 'Доброї\u00a0ночі' : h < 12 ? 'Доброго\u00a0ранку' : h < 18 ? 'Добрий\u00a0день' : 'Добрий\u00a0вечір'}, {S.nameOf(me)}</h1></div>
       <button type="button" className="glass tool" aria-label="Налаштування" onClick={() => setSheet('set')}><Gear /></button>
     </header>
-    <button type="button" className={'scene g' + avg} onClick={() => setSheet('ai')}><CatLamp /><p>{HOME[avg][0]}</p><span className="ask"><MessageCircle aria-hidden="true" />Запитати помічника</span></button>
+    <button type="button" className={'scene g' + avg} onClick={() => setSheet('ai')}><CatLamp /><p>{HOME[avg][0]}</p><span className="ask"><MessageCircle aria-hidden="true" />Запитати котика</span></button>
 
     <section className="card moods" aria-label="Наш настрій">
       <div className="card-head"><h2>Наш настрій</h2><button type="button" className="link" onClick={() => setSheet('cal')}><CalendarDays aria-hidden="true" />Місяць</button></div>

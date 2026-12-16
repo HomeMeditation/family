@@ -95,7 +95,7 @@ export default function Assistant({ open, onClose }) {
   };
   const onFile = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) try { setImg(await shrink(f, 1280)); } catch { toast('Це фото не вдалося відкрити'); } };
 
-  return <Sheet open={open} title={all ? 'Розмови' : 'Помічник'} onClose={onClose} className="tall" right={<button type="button" className={'round' + (all ? ' main' : '')} aria-label="Усі розмови" aria-pressed={all} onClick={() => setAll(!all)}><History /></button>} foot={all ? null :
+  return <Sheet open={open} title={all ? 'Розмови' : 'Котик'} onClose={onClose} className="tall" right={<button type="button" className={'round' + (all ? ' main' : '')} aria-label="Усі розмови" aria-pressed={all} onClick={() => setAll(!all)}><History /></button>} foot={all ? null :
     <div className="composer">
       {img && <div className="attached"><img src={img} alt="Додане фото" /><button type="button" className="round" aria-label="Прибрати фото" onClick={() => setImg(null)}><X /></button></div>}
       <textarea rows={1} value={t} onChange={e => setT(e.target.value)} aria-label="Повідомлення" placeholder="Запитай або попроси намалювати" maxLength={6000} />
@@ -107,15 +107,16 @@ export default function Assistant({ open, onClose }) {
     </div>}>
     {all ? <><Btn kind="main wide" onClick={fresh}>Нова розмова</Btn>
       {index.length ? <div className="list chats">{index.map(c => <ChatRow key={c.id} c={c} onOpen={pick} onDelete={remove} />)}</div> : <p className="state">Тут зʼявляться твої розмови</p>}
-      {index.length > 0 && !V.kept() && <p className="foot">Збережи особистий ключ: «Налаштування» → «Розмови з помічником». Без нього розмови не повернути на новий телефон.</p>}</>
+      {index.length > 0 && !V.kept() && <p className="foot">Збережи особистий ключ: «Налаштування» → «Розмови з котиком». Без нього розмови не повернути на новий телефон.</p>}</>
       : !list.length ? <div className="hello"><CatLamp className="small" /><b>Чим допомогти?</b><p>Рецепти, дім, ідеї, поради. Можна додати фото або попросити малюнок.</p>
+      {!S.formOf(S.getMe()) && <div className="recent"><h3>Як до тебе звертатися?</h3><div className="two"><Btn onClick={() => S.setForm('m')}>Він</Btn><Btn onClick={() => S.setForm('f')}>Вона</Btn></div></div>}
       {index.length > 0 && <div className="recent"><h3>Продовжити</h3><div className="list">{index.slice(0, 2).map(c => <ChatRow key={c.id} c={c} onOpen={pick} />)}</div></div>}
       {IDEAS.map(x => <Btn key={x} kind="wide soft" onClick={() => send(x)}>{x}</Btn>)}
       <small>Запитання й фото йдуть до Gemini від Google, тож не пиши тут паролів і даних карток. Тексти розмов зберігаються у хмарі зашифрованими, зображення — лише на цьому телефоні.</small></div>
       : <div className="chat" onPointerDown={hold} onWheel={hold}>
         <button type="button" className="link" onClick={fresh}>Нова розмова</button>
         {list.map(m => <div key={m.id} className={'msg ' + m.who}>
-          {m.img && <img src={m.img} alt={m.who === 'me' ? 'Твоє фото' : 'Малюнок помічника'} />}
+          {m.img && <img src={m.img} alt={m.who === 'me' ? 'Твоє фото' : 'Малюнок котика'} />}
           {m.lost && !m.img && <p className="lost">{m.who === 'me' ? 'Фото' : 'Малюнок'} у хмарі не зберігається</p>}
           {m.hungry ? <div className="hungry"><CatLamp hungry className="small" /><b>Котик зголоднів</b><p>{m.err}</p></div> : m.err ? <p className="late">{m.err}</p> : m.text && (m.id === typing ? <Typed t={m.text} onStep={follow} onDone={() => setTyping(null)} /> : <Text t={m.text} />)}
           {m.recipe && m.id !== typing && <div className="two"><DoBtn kind="main" text="У покупки" did="У списку" on={S.inShop(m.recipe.ing.map(i => i.name))} onClick={() => S.addShop(m.recipe.ing.map(i => i.name))} />

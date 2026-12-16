@@ -63,6 +63,10 @@ export function setMe(w) { me = w; ls?.setItem(ME, JSON.stringify(w)); version++
 export const other = w => (w === 'a' ? 'b' : 'a');
 export const home = () => get('home') || { a: 'Я', b: 'Ми', cat: 'Кіт' };
 export const nameOf = w => home()[w] || '';
+// Як котикові звертатися: 'm' — він, 'f' — вона. Вибирає сама людина, за іменем не вгадуємо.
+export const formOf = w => get('form-' + w)?.form || '';
+// Окремий запис для кожного, щоб два телефони не затерли вибір одне одного.
+export const setForm = form => put('form', { form }, 'form-' + me);
 
 // ---------- Дати ----------
 export const iso = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

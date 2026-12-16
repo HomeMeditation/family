@@ -22,13 +22,13 @@ function Shop({ input }) {
   const [t, setT] = useState('');
   const all = S.list('shop'), open = all.filter(x => !x.done), done = all.filter(x => x.done);
   const submit = e => { e.preventDefault(); if (!t.trim()) return; if (!S.addShop(t.split(','))) toast('Це вже є у списку'); setT(''); };
-  const clear = () => { const ids = done.map(x => x.id); ids.forEach(S.remove); toast('Куплене прибрано', () => ids.forEach(i => S.patch(i, {}))); };
+  const clear = (what, text) => { const ids = what.map(x => x.id); ids.forEach(S.remove); toast(text, () => ids.forEach(i => S.patch(i, {}))); };
   const row = x => <Row key={x.id} title={x.title} done={x.done} lead={<CheckBtn on={x.done} label={x.title} onClick={() => S.patch(x.id, { done: !x.done })} />}
     right={<button type="button" className="link quiet" aria-label={`Видалити: ${x.title}`} onClick={() => del(x.id)}>Прибрати</button>} />;
   return <>
     <form className="quick" onSubmit={submit}><input ref={input} value={t} onChange={e => setT(e.target.value)} placeholder="Молоко, хліб, яблука" aria-label="Що купити, через кому" enterKeyHint="done" maxLength={300} /><button className="btn main" disabled={!t.trim()}>Додати</button></form>
-    {open.length ? <Group><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></Group> : <Empty title="Нічого не треба" text="Продукти можна додати й прямо з рецепта." />}
-    {done.length > 0 && <Group title="Куплено" action={<button type="button" className="link" onClick={clear}>Очистити</button>}><AnimatePresence initial={false}>{done.map(row)}</AnimatePresence></Group>}
+    {open.length ? <Group title="Треба купити" action={<button type="button" className="link" onClick={() => clear(all, 'Список очищено')}>Очистити все</button>}><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></Group> : <Empty title="Нічого не треба" text="Продукти можна додати й прямо з рецепта." />}
+    {done.length > 0 && <Group title="Куплено" action={<button type="button" className="link" onClick={() => clear(done, 'Куплене прибрано')}>Прибрати куплене</button>}><AnimatePresence initial={false}>{done.map(row)}</AnimatePresence></Group>}
   </>;
 }
 

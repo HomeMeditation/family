@@ -9,6 +9,7 @@ import { Btn, Field, Seg, Sheet, Switch, toast, useStore } from './ui.jsx';
 
 export default function Settings({ open, onClose }) { return <Sheet open={open} title="Налаштування" onClose={onClose}><Body /></Sheet>; }
 function Body() {
+  useStore();
   const [f, set] = useState(() => { const { a, b, cat } = S.home(); return { a, b, cat }; });
   const file = useRef(null);
   const [mode, setMode] = useState(T.getMode);
@@ -27,6 +28,8 @@ function Body() {
       <Field label="Друге імʼя" value={f.b} onChange={on('b')} maxLength={20} />
       <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
+    <p className="label">Як котикові до тебе звертатися</p>
+    <Seg label="Як котикові до тебе звертатися" value={S.formOf(S.getMe())} onChange={S.setForm} options={[['m', 'Він'], ['f', 'Вона']]} />
     <p className="label">Вигляд</p>
     <Seg label="Вигляд" value={mode} onChange={m => { T.setMode(m); setMode(m); V.soon(); }} options={[['auto', 'За часом'], ['day', 'День'], ['night', 'Вечір']]} />
     {mode === 'auto' && <p className="foot">Вечірній вигляд вмикається о {T.DAY_TO}:00 і триває до {T.DAY_FROM}:00.</p>}
@@ -74,7 +77,7 @@ function Chats({ onLook }) {
     try { if (await V.restore(c)) { setEnter(false); setMsg(''); setT(''); onLook(); toast('Розмови повернулися'); } else setMsg('За цим ключем розмов немає. Перевір його.'); }
     catch { setMsg('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.'); }
   };
-  return <><p className="label">Розмови з помічником</p>
+  return <><p className="label">Розмови з котиком</p>
     {show && <div className="list form"><div className="field code"><label>Особистий ключ</label><p>{k}</p></div></div>}
     <div className={'two' + (show ? ' gap' : '')}>{show ? <Btn kind="main" onClick={keep}>Зберегти ключ</Btn> : <Btn onClick={() => setShow(true)}>Показати ключ</Btn>}<Btn onClick={() => setEnter(true)}>Ввести ключ</Btn></div>
     <p className="foot">Розмови у хмарі зашифровані, і прочитати їх можна лише з цим ключем. Збережи його в «Паролях» або «Нотатках»: загублений ключ не відновить ніхто.</p>

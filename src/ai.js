@@ -1,5 +1,6 @@
 // Помічник на Gemini. Ключ лежить на сервері (папка server), сюди він не потрапляє.
 // Розмови лежать у IndexedDB (фото завеликі для localStorage), а їхні тексти зашифрованими йдуть у хмару: vault.js.
+import { formOf, getMe } from './store.js';
 import { getCode } from './sync.js';
 
 // Під час розробки звертаємося до сервера на цьому ж комп'ютері (wrangler dev)
@@ -72,11 +73,11 @@ export function parse(res) {
     const steps = Array.isArray(r.steps) ? r.steps.map(s).filter(Boolean).join('\n') : s(r.steps);
     if (s(r.title) && ing.length) recipe = { title: s(r.title).slice(0, 120), ing, steps, link: '', en: false };
   } catch { /* відповідь лишається звичайним текстом */ }
-  return { text: raw.replace(/```recipe[\s\S]*?(```|$)/, '').trim(), recipe, img: pic ? `data:${pic.mime_type || 'image/png'};base64,${pic.data}` : undefined };
+  return { text: raw.replace(/```recipe[\s\S]*?(```|$)/, '').replace(/(^|[\s(«])\*(?=[^\s*])([^*\n]+)\*(?!\*)/g, '$1$2').trim(), recipe, img: pic ? `data:${pic.mime_type || 'image/png'};base64,${pic.data}` : undefined };
 }
 
 const WHY = {
-  no_key: 'Помічника ще не підключено.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.', not_yours: 'Помічник підключений до іншої сімʼї.',
+  no_key: 'Котика ще не підключено.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.', not_yours: 'Котик підключений до іншої сімʼї.',
   busy: 'У Google зараз велика черга. Спробуй за хвилину.',
   quota: 'Ліміт Gemini на зараз вичерпано. Спробуй пізніше.', no_draw: 'Малювання ще не підключено. Розмовляти вже можна.', hungry: 'Щоб він знову малював, його треба погодувати. А поговорити він може й голодний.', key: 'Google не приймає ключ. Його треба оновити.',
   blocked: 'На це Gemini не відповідає. Спробуй сказати інакше.', big: 'Фото завелике. Спробуй інше.',
@@ -91,8 +92,8 @@ export async function ask(list, plan, onPlan = () => {}) {
     plan ||= { mode: 'talk' };
     const draw = plan.mode !== 'talk';
     onPlan(plan);
-    const r = await post({ draw, ...(draw && { plan }), input: build(list) }, stop.signal);
-    if (!r.ok) { const w = await r.text(); return { err: WHY[w] || 'Помічник не відповів. Спробуй ще раз.', plan, ...(w === 'hungry' && { hungry: true }) }; }
+    const r = await post({ draw, ...(draw ? { plan } : { form: formOf(getMe()) }), input: build(list) }, stop.signal);
+    if (!r.ok) { const w = await r.text(); return { err: WHY[w] || 'Котик не відповів. Спробуй ще раз.', plan, ...(w === 'hungry' && { hungry: true }) }; }
     const a = parse(await r.json());
     return a.text || a.img || a.recipe ? a : { err: WHY.blocked };
   } catch (e) { return { err: e.name === 'AbortError' ? 'Gemini думає задовго. Спробуй ще раз.' : 'Немає звʼязку. Перевір інтернет.', plan }; }

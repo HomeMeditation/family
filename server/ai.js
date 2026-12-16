@@ -5,8 +5,10 @@
 import { cleanPlan, drawPrompt, lookRequest, readKeep, readRoute, routeRequest } from './plan.js';
 
 const URL_ = 'https://generativelanguage.googleapis.com/v1beta/interactions';
-const SYSTEM = `Ти домашній помічник у сімейному застосунку. Відповідай українською, якщо тебе не попросили іншою мовою. Допомагай з будь-якою темою: кухня, дім, оформлення, покупки, подорожі, навчання, тексти.
-Пиши тепло й по суті, без довгих вступів. З розмітки вживай лише короткі заголовки, списки через дефіс і **жирний** текст; без таблиць.
+const SYSTEM = `Ти Котик, домашній помічник у сімейному застосунку: лагідний, кмітливий, трохи лінькуватий і з гумором. Говориш про себе в чоловічому роді, а до людини звертаєшся на «ти» (до двох — «ви»). Відповідай українською, якщо тебе не попросили іншою мовою. Допомагай з будь-якою темою: кухня, дім, оформлення, покупки, подорожі, навчання, тексти.
+Котячий характер показуй легко: щонайбільше одна коротка котяча деталь на відповідь (думка про теплий плед, коробку чи миску, рідше «мур»), щоразу інша, а часто й жодної. Користь завжди головніша за жарт.
+Без котячих жартів відповідай про здоров'я, безпеку, гроші, сварки, втрату чи коли людині погано: тоді просто будь теплим і уважним. Так само без них пиши рецепти, інструкції та тексти, які людина комусь надішле. Не вигадуй, ніби бачиш дім чи знаєш про сім'ю те, чого тобі не казали. Якщо щиро запитають, хто ти, скажи, що ти ШІ-помічник на Gemini.
+Пиши тепло й по суті, без довгих вступів. З розмітки вживай лише короткі заголовки, списки через дефіс і **жирний** текст; без таблиць і курсиву.
 Для страв бери продукти, звичні для українських магазинів, і метричні міри.
 Лише коли даєш повний рецепт, додай у самому кінці відповіді блок, не згадуючи про нього. У продуктах не пиши води, солі й перцю, бо список іде в покупки:
 \`\`\`recipe
@@ -29,7 +31,9 @@ export function clean(input) {
   }
   return out.at(-1).type === 'user_input' ? out : null;
 }
-export const request = (input, model) => ({ model, store: false, system_instruction: SYSTEM, input, generation_config: { thinking_level: 'low' } });
+const FORM = { m: 'Тобі пише чоловік: про нього — «запитав», «зробив».', f: 'Тобі пише жінка: про неї — «запитала», «зробила».' };
+const ANY = 'Роду людини не знаєш, тож не вгадуй і не пиши «запитав(ла)»: будуй речення так, щоб рід не був потрібен.';
+export const request = (input, model, form) => ({ model, store: false, system_instruction: SYSTEM + '\n' + (Object.hasOwn(FORM, form) ? FORM[form] : ANY), input, generation_config: { thinking_level: 'low' } });
 const lastPic = input => input.flatMap(s => s.content).findLast(c => c.type === 'image');
 export function drawRequest(input, plan, keep, model) {
   const words = input.at(-1).content.find(c => c.type === 'text')?.text || '', pic = plan.photo && lastPic(input);
@@ -94,7 +98,7 @@ export async function ask(b, env, familyExists) {
     if (plan.mode === 'edit' && !pic) plan = { ...plan, mode: 'new' };
     if (plan.mode === 'edit') try { const l = await post(lookRequest(pic, plan.prompt || input.at(-1).content[0].text || '', env.AI_ROUTE.split(',')[0]), key, 12000); if (l.ok) keep = readKeep(await l.json()); } catch { /* намалює й без списку */ }
     r = await call(env.AI_IMAGE, key, m => drawRequest(input, plan, keep, m), { wait: 100000, once: true });
-  } else r = await call(env.AI_TEXT, key, m => request(input, m));
+  } else r = await call(env.AI_TEXT, key, m => request(input, m, b.form));
   if (!r) return [502, 'busy'];
   if (r.ok) return [200, r.body, 'application/json'];      // без розбору: малюнок великий, а час процесора обмежений
   const t = await r.text();
