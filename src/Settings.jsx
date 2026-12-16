@@ -6,6 +6,7 @@ import * as V from './vault.js';
 import * as Pics from './pics.js';
 import { JoinSheet } from './App.jsx';
 import Notify from './Notify.jsx';
+import Wipe from './Wipe.jsx';
 import { Btn, Field, Seg, Sheet, toast, useStore } from './ui.jsx';
 
 export default function Settings({ open, onClose }) { return <Sheet open={open} title="Налаштування" onClose={onClose}><Body /></Sheet>; }
@@ -40,6 +41,7 @@ function Body() {
     <div className="two"><Btn onClick={save}>Зберегти копію</Btn><Btn onClick={() => file.current.click()}>Відкрити копію</Btn></div>
     <input ref={file} type="file" accept=".json,application/json" hidden onChange={load} />
     <p className="foot">{Y.getCode() ? '' : 'Зараз записи зберігаються лише на цьому телефоні. '}Рецепти з пошуку надає TheMealDB.</p>
+    <Wipe />
   </>;
 }
 

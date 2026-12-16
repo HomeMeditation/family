@@ -4,6 +4,7 @@ import { Cat, CookingPot, Gift, House, ListChecks } from 'lucide-react';
 import * as S from './store.js';
 import * as Y from './sync.js';
 import * as T from './theme.js';
+import Wipe from './Wipe.jsx';
 import CatLamp from './CatLamp.jsx';
 import TabBar, { AddButton } from './TabBar.jsx';
 import { Btn, Field, Sheet, Toasts, toast, useStore } from './ui.jsx';
@@ -86,7 +87,7 @@ function Welcome() {
   return (
     <form className="page welcome" onSubmit={e => { e.preventDefault(); if (!ok) return; S.put('home', { a: f.a.trim(), b: f.b.trim(), cat: f.cat.trim() }, 'home'); S.setMe('a'); }}>
       <CatLamp />
-      <h1>Ласкаво просимо додому</h1>
+      <h1>Ласкаво просимо</h1>
       <p className="lead">Хто тут живе?</p>
       <div className="list form">
         <Field label="Твоє імʼя" value={f.a} onChange={on('a')} maxLength={20} />
@@ -105,7 +106,8 @@ function WhoAreYou() {
   return <div className="page welcome"><CatLamp /><h1>Чий це телефон?</h1>
     <p className="lead">{w ? 'Вибір закріпиться, щоб подарунки й відповіді лишалися сюрпризом. Змінити його потім не можна.' : 'Вибери своє імʼя.'}</p>
     {w ? <><Btn kind="main wide" onClick={() => S.setMe(w)}>Так, {S.nameOf(w)}</Btn><Btn kind="wide" onClick={() => setW('')}>Назад</Btn></>
-      : ['a', 'b'].map(x => <Btn key={x} kind="main wide" onClick={() => setW(x)}>{S.nameOf(x)}</Btn>)}</div>;
+      : ['a', 'b'].map(x => <Btn key={x} kind="main wide" onClick={() => setW(x)}>{S.nameOf(x)}</Btn>)}
+    {!w && <Wipe kind="wide" />}</div>;
 }
 
 export function JoinSheet({ open, onClose, warn }) {
