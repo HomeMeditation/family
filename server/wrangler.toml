@@ -4,7 +4,7 @@ compatibility_date = "2026-06-01"
 workers_dev = true
 
 [triggers]
-crons = ["0 * * * *"]   # щогодини; сервер сам дивиться, чи в телефона зараз 9:00 або 20:00
+crons = ["* * * * *"]   # щохвилини; сервер сам дивиться, чи настав обраний у телефоні час
 
 [vars]
 SITE = "https://homemeditation.github.io/family/"

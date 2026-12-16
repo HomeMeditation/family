@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarHeart, ImagePlus, Plus } from 'lucide-react';
+import { Bell, CalendarHeart, ImagePlus, Plus } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, Chips, Field, Group, Row, Sheet, Switch, del, toast, useEditor } from './ui.jsx';
 import { DateField, Month, monthOff } from './Calendar.jsx';
+import * as P from './push.js';
 import * as Pics from './pics.js';
 import { shrinkFor } from './image.js';
 import { view } from './Viewer.jsx';
 import { MOODS, moodId } from './Today.jsx';
 import CatFace from './CatFace.jsx';
 import { DayAnswers } from './Question.jsx';
+import { Reminders, dayReminders, newRemind } from './Remind.jsx';
 
 const years = (r, day) => { const n = S.yearsOn(r, day); return n ? S.plural(n, 'рік', 'роки', 'років') : ''; };
 // Стовпчиком: спершу скільки вже минуло, нижче скільки лишилося
@@ -39,22 +41,24 @@ function Photo({ id, alt, tap }) {
 
 export function CalendarSheet({ open, day, onClose }) { return <Sheet open={open} title="Календар" onClose={onClose}><Body start={day} /></Sheet>; }
 function Body({ start }) {
-  const today = S.iso(), [off, setOff] = useState(() => (start ? monthOff(start) : 0)), [day, setDay] = useState(start || today), ed = useEditor(), me = useEditor();
-  const kept = new Set(S.list('memory').map(m => m.date)), mems = S.memories(day), asked = new Set(S.list('answer').map(a => a.date));
+  const today = S.iso(), [off, setOff] = useState(() => (start ? monthOff(start) : 0)), [day, setDay] = useState(start || today), ed = useEditor(), me = useEditor(), re = useEditor();
+  const kept = new Set(S.list('memory').map(m => m.date)), mems = S.memories(day), asked = new Set(S.list('answer').map(a => a.date)), bell = new Set(S.list('remind').concat(P.prefs()?.own || []).filter(r => r.on && r.date >= today).map(r => r.date));
   const pair = S.pair(), all = S.dates(), on = d => all.filter(x => S.isOn(x.r, d)).map(x => x.r);
   const mood = (d, w) => S.get(moodId(d, w)), word = (d, w) => `${S.nameOf(w)}: ${mood(d, w) ? MOODS[mood(d, w).level][0].toLowerCase() : 'не відмічено'}`;
   const full = d => S.fromIso(d).toLocaleDateString('uk', { day: 'numeric', month: 'long', weekday: 'long' });
   const here = on(day), add = date => ed.show({ title: '', date, yearly: true, year: '' });
   const turn = n => { setOff(n); const t = new Date(); setDay(n ? S.iso(new Date(t.getFullYear(), t.getMonth() + n, 1)) : today); };
   return <>
-    <Month off={off} setOff={turn} cell={(d, n) => { const e = on(d); return <button type="button" key={d} className={'md' + (d === today ? ' now' : '') + (e.length ? ' ev' : '') + (kept.has(d) ? ' mem' : '') + (asked.has(d) ? ' qa' : '')} aria-pressed={d === day} aria-current={d === today ? 'date' : undefined}
-      aria-label={[full(d), ...e.map(r => r.title), ...(kept.has(d) ? ['є спогад'] : []), ...(asked.has(d) ? ['є відповіді'] : []), ...(d <= today ? pair.map(w => word(d, w)) : [])].join(', ')} onClick={() => setDay(d)}>
+    <Month off={off} setOff={turn} cell={(d, n) => { const e = on(d); return <button type="button" key={d} className={'md' + (d === today ? ' now' : '') + (e.length ? ' ev' : '') + (kept.has(d) ? ' mem' : '') + (asked.has(d) ? ' qa' : '') + (bell.has(d) ? ' rm' : '')} aria-pressed={d === day} aria-current={d === today ? 'date' : undefined}
+      aria-label={[full(d), ...e.map(r => r.title), ...(kept.has(d) ? ['є спогад'] : []), ...(asked.has(d) ? ['є відповіді'] : []), ...(bell.has(d) ? ['є нагадування'] : []), ...(d <= today ? pair.map(w => word(d, w)) : [])].join(', ')} onClick={() => setDay(d)}>
       <span>{n}</span><p>{d <= today && pair.map(w => <i key={w} className={mood(d, w) ? 'b' + mood(d, w).level : ''} />)}</p></button>; }} />
     <Group title={S.daysTo(day) === 0 ? 'Сьогодні' : S.fromIso(day).toLocaleDateString('uk', { day: 'numeric', month: 'long' })} action={<button type="button" className="link" onClick={() => add(day)}><Plus aria-hidden="true" />Дата</button>}>
       {here.map(r => <Row key={r.id} icon={<CalendarHeart />} title={r.title} sub={day === today ? S.passed(r) : years(r, day) && (day > today ? 'Буде ' : 'Було ') + years(r, day)} chevron onClick={() => ed.show(r)} />)}
+      {dayReminders(day).map(r => <Row key={r.id} icon={<Bell />} title={r.text} sub={`О ${r.time}. ${r.shared ? 'Нам обом' : 'Лише мені'}`} chevron onClick={() => re.show(r)} />)}
       {day <= today ? pair.map(w => <Row key={w} lead={<span className="mood-dot">{mood(day, w) ? <CatFace mood={mood(day, w).level} /> : <i />}</span>} title={S.nameOf(w)} sub={[mood(day, w) ? MOODS[mood(day, w).level][0] : 'Не відмічено', mood(day, w)?.note].filter(Boolean).join('. ')} />)
-        : !here.length && <Row title="Поки нічого" sub="Торкнись «Дата», щоб додати" />}
+        : !here.length && !dayReminders(day).length && <Row title="Поки нічого" sub="Торкнись «Дата», щоб додати" />}
     </Group>
+    <Reminders ed={re} onAdd={() => re.show(newRemind(day))} />
     <DayAnswers day={day} />
     {mems.map(m => <article className="memory" key={m.id}>
       {m.pic && <Photo key={m.pic} id={m.pic} alt={m.text || 'Спогад'} tap />}
@@ -66,7 +70,7 @@ function Body({ start }) {
       {all.map(({ r, day: d }) => <Row key={r.id} title={r.title} sub={<Lines r={r} day={d} />} chevron onClick={() => ed.show(r)} />)}
       {!all.length && <Row icon={<CalendarHeart />} title="Додати першу дату" sub="Річниця, день народження, подорож" chevron onClick={() => add(day)} />}
     </Group>
-    <div className="legend marks"><span><b className="ev" />Важлива дата</span><span><b className="mem" />Спогад</span><span><b className="qa" />Відповіді</span></div>
+    <div className="legend marks"><span><b className="ev" />Важлива дата</span><span><b className="mem" />Спогад</span><span><b className="qa" />Відповіді</span><span><b className="rm" />Нагадування</span></div>
     <div className="legend">{MOODS.map((m, i) => m && <span key={i}><i className={'b' + i} />{m[0]}</span>)}</div>
     <p className="foot">Ліва крапка: {S.nameOf(pair[0])}. Права: {S.nameOf(pair[1])}.</p>
     <Edit key={ed.key} open={ed.open} item={ed.item} onClose={ed.close} />

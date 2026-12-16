@@ -71,12 +71,23 @@ export function Field({ label, area, ...p }) {
   const id = useId(), T = area ? 'textarea' : 'input';
   return <div className="field"><label htmlFor={id}>{label}</label><T id={id} autoComplete="off" {...p} /></div>;
 }
-export const Switch = ({ label, on, onChange }) => (
+const Knob = ({ on }) => <span className={'switch ' + (on ? 'on' : '')} aria-hidden="true"><motion.i layout="position" transition={spring} /></span>;
+export const Switch = ({ label, sub, on, onChange }) => (
   <div className="row"><button type="button" className="row-main" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
-    <span className="row-text"><span className="row-title">{label}</span></span>
-    <span className={'switch ' + (on ? 'on' : '')} aria-hidden="true"><motion.i layout transition={spring} /></span>
+    <span className="row-text"><span className="row-title">{label}</span>{sub && <span className="row-sub">{sub}</span>}</span><Knob on={on} />
   </button></div>
 );
+// Рядок, який відкривається дотиком, а повзунок праворуч вмикає й вимикає
+export const SwitchRow = ({ label, sub, on, onChange, onOpen }) => (
+  <div className="row">
+    <button type="button" className="row-main" onClick={onOpen}><span className="row-text"><span className="row-title">{label}</span>{sub && <span className="row-sub link-sub">{sub}</span>}</span></button>
+    <button type="button" className="row-switch" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)}><Knob on={on} /></button>
+  </div>
+);
+// Можна вибрати кілька, але щонайменше одне
+export const Many = ({ label, value, options, onChange, className = '' }) => <div className={'chips ' + className} role="group" aria-label={label}>
+  {options.map(([v, t, full]) => { const on = value.includes(v); return <button type="button" key={v} aria-pressed={on} aria-label={full} onClick={() => { const n = on ? value.filter(x => x !== v) : [...value, v].sort((a, b) => a - b); if (n.length) onChange(n); }}>{t}</button>; })}
+</div>;
 
 // ---------- Шторка: ✕ ліворуч, ✓ праворуч, як у системних формах ----------
 export function Sheet({ open, onClose, title, onSave, canSave = true, className = '', foot, right, children }) {

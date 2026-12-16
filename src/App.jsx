@@ -41,7 +41,7 @@ export default function App() {
     setTab(t); setSub(s); setAdd(0); scrollTo(0, 0);
   };
   goRef.current = go;
-  const ready = S.getMe() && S.get('home'), joined = !S.getMe() && Y.getCode() && S.get('home');
+  const ready = S.getMe() && S.get('home'), joined = S.get('home') && (S.getMe() ? !S.isSure() : Y.getCode());
   const Page = TABS.find(t => t[0] === tab)[3];
   return (
     <MotionConfig reducedMotion="user">
@@ -101,8 +101,11 @@ function Welcome() {
 }
 
 function WhoAreYou() {
-  return <div className="page welcome"><CatLamp /><h1>Готово, ви разом</h1><p className="lead">Хто користується цим телефоном?</p>
-    {['a', 'b'].map(w => <Btn key={w} kind="main wide" onClick={() => S.setMe(w)}>{S.nameOf(w)}</Btn>)}</div>;
+  const [w, setW] = useState('');
+  return <div className="page welcome"><CatLamp /><h1>Чий це телефон?</h1>
+    <p className="lead">{w ? 'Вибір закріпиться, щоб подарунки й відповіді лишалися сюрпризом. Змінити його потім не можна.' : 'Вибери своє імʼя.'}</p>
+    {w ? <><Btn kind="main wide" onClick={() => S.setMe(w)}>Так, {S.nameOf(w)}</Btn><Btn kind="wide" onClick={() => setW('')}>Назад</Btn></>
+      : ['a', 'b'].map(x => <Btn key={x} kind="main wide" onClick={() => setW(x)}>{S.nameOf(x)}</Btn>)}</div>;
 }
 
 export function JoinSheet({ open, onClose, warn }) {

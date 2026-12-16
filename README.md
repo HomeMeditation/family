@@ -1,4 +1,4 @@
-# Дім
+# Мурмяу
 
 Сімейний органайзер для двох і кота: настрій, справи, покупки, рецепти, бажання. React + Motion, збірка Vite.
 Живе на https://homemeditation.github.io/family/
@@ -10,7 +10,7 @@
 - push у `main`: GitHub Actions перевіряє, збирає й публікує сайт
 
 ## Сповіщення
-Папка `server`: Cloudflare Worker `family-push` (підписки телефонів у KV, нагадування щогодини за розкладом). Публікується вручну: `cd server && npx wrangler deploy`.
+Папка `server`: Cloudflare Worker `family-push` (підписки телефонів у KV, розклад перевіряється щохвилини, налаштування кожного телефона описує `server/prefs.js`). Публікується вручну: `cd server && npx wrangler deploy`.
 Закритий ключ підпису лежить у секреті `VAPID_PRIVATE` і в локальному `server/.vapid-private.json` (не в Git). Якщо його змінити, сповіщення треба вмикати на телефонах наново.
 
 ## Вигляд

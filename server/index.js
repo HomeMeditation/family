@@ -1,6 +1,7 @@
-// Cloudflare Worker «family-push»: сповіщення й помічник для «Дому».
+// Cloudflare Worker «family-push»: сповіщення й помічник для «Мурмяу».
 // Зберігає лише підписки телефонів (KV). Записи читає з Firebase тоді, коли треба скласти повідомлення.
-import { eventMessage, reminders, local, KINDS } from './messages.js';
+import { eventMessages, reminders, due, local, MEAL_GAP } from './messages.js';
+import { MEALS, clean } from './prefs.js';
 import { send, goodEndpoint } from './webpush.js';
 import { ask } from './ai.js';
 import { cook } from './cook.js';
@@ -39,11 +40,28 @@ async function range(env, code, from, to) {
 
 async function subs(env, prefix) {
   const out = []; let cursor;
-  do { const l = await env.KV.list({ prefix, cursor }); for (const k of l.keys) { const v = await env.KV.get(k.name, 'json'); if (v) out.push({ key: k.name, code: k.name.split(':')[1], ...v }); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  do { const l = await env.KV.list({ prefix, cursor }); for (const k of l.keys) { const v = await env.KV.get(k.name, 'json'); if (v) out.push({ key: k.name, code: k.name.split(':')[1], ...v, prefs: clean(v.prefs) }); } cursor = l.list_complete ? null : l.cursor; } while (cursor);
   return out;
 }
-async function push(env, s, { title, body, tab, kind }) {
-  const r = await send(s.sub, { title, body, tab, tag: kind }, env);
+// Розклад перевіряємо щохвилини, а безкоштовні ліміти на перелік ключів KV (1000 на день) і читання бази (50 000) цього не дозволяють.
+// Тому список телефонів і спільні нагадування лежать готовими в KV: змінюються одразу, а раз на 5 хвилин звіряються наново.
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+async function phones(env, check) {
+  const was = await env.KV.get('index', 'json');
+  if (was && !check) return (await Promise.all(was.map(async key => { const v = await env.KV.get(key, 'json'); return v && { key, code: key.split(':')[1], ...v, prefs: clean(v.prefs) }; }))).filter(Boolean);
+  const all = await subs(env, 'sub:'), keys = all.map(s => s.key).sort();
+  if (!same(was, keys)) await env.KV.put('index', JSON.stringify(keys));
+  return all;
+}
+async function reminds(env, code, check) {
+  const key = 'remind:' + code, was = await env.KV.get(key, 'json');
+  if (was && !check) return was;
+  const now = (await range(env, code, 'remind-', 'remind.')).filter(r => !r.del);
+  if (!same(was, now)) await env.KV.put(key, JSON.stringify(now));
+  return now;
+}
+async function push(env, s, { title, body, tab, kind, tag = kind }) {
+  const r = await send(s.sub, { title, body, tab, tag }, env);
   if (r.status === 404 || r.status === 410) await env.KV.delete(s.key);   // застосунок видалили або сповіщення вимкнули
   else if (!r.ok) console.log('push', r.status, (await r.text()).slice(0, 200));
   return r.ok;
@@ -58,26 +76,29 @@ async function handle(path, b, env) {
     if (typeof b.id !== 'string' || !/^[\w-]{1,80}$/.test(b.id)) return [400, 'bad_id'];
     const to = await subs(env, `sub:${b.code}:`);
     if (!to.length) return [200, 'nobody'];
+    if (b.id.startsWith('remind-')) { await reminds(env, b.code, true); return [200, 'ok']; }
     const [r, home] = await Promise.all([record(env, b.code, b.id), record(env, b.code, 'home')]);
-    const any = eventMessage(r, home, 'UTC');
-    if (!any) return [200, 'skip'];
-    const seen = `sent:${b.code}:${any.key}`;
-    if (await env.KV.get(seen)) return [200, 'already'];
-    await env.KV.put(seen, '1', { expirationTtl: 86400 });
-    await Promise.allSettled(to.filter(s => s.who !== any.from && s.prefs[any.kind]).map(s => push(env, s, eventMessage(r, home, s.tz))));
+    // Для кожного телефона свій час і свої слова, але кожна подія йде людині лише раз
+    const plan = to.flatMap(s => eventMessages(r, home, s.who, s.tz).map(m => ({ s, m, seen: `sent:${b.code}:${m.key}` })));
+    const keys = [...new Set(plan.map(x => x.seen))], fresh = new Set();
+    for (const k of keys) if (!await env.KV.get(k)) { fresh.add(k); await env.KV.put(k, '1', { expirationTtl: 86400 }); }
+    const go = plan.filter(x => fresh.has(x.seen) && x.s.prefs[x.m.kind].on);
+    if (!go.length) return [200, 'skip'];
+    await Promise.allSettled(go.map(x => push(env, x.s, x.m)));
     return [200, 'sent'];
   }
   const endpoint = b.sub?.endpoint || b.endpoint;
   if (!goodEndpoint(endpoint)) return [400, 'bad_endpoint'];
   const key = `sub:${b.code}:${await hash(endpoint)}`;
   if (path === '/unsubscribe') { await env.KV.delete(key); return [200, 'ok']; }
-  if (path === '/test') { const s = await env.KV.get(key, 'json'); return s && await push(env, { ...s, key }, { title: 'Дім', body: 'Сповіщення працюють', tab: 'today', kind: 'test' }) ? [200, 'sent'] : [502, 'failed']; }
+  if (path === '/test') { const s = await env.KV.get(key, 'json'); return s && await push(env, { ...s, key }, { title: 'Мурмяу', body: 'Сповіщення працюють', tab: 'today', kind: 'test' }) ? [200, 'sent'] : [502, 'failed']; }
   if (path === '/subscribe') {
     const k = b.sub.keys || {};
     if (!['a', 'b'].includes(b.who) || !/^[\w-]{80,100}$/.test(k.p256dh || '') || !/^[\w-]{16,40}$/.test(k.auth || '')) return [400, 'bad_sub'];
     try { local(Date.now(), b.tz); } catch { return [400, 'bad_tz']; }
     if (!await record(env, b.code, 'home')) return [404, 'no_family'];
-    await env.KV.put(key, JSON.stringify({ who: b.who, tz: b.tz, prefs: Object.fromEntries(KINDS.map(x => [x, b.prefs?.[x] !== false])), sub: { endpoint, keys: { p256dh: k.p256dh, auth: k.auth } } }));
+    await env.KV.put(key, JSON.stringify({ who: b.who, tz: b.tz, prefs: clean(b.prefs), sub: { endpoint, keys: { p256dh: k.p256dh, auth: k.auth } } }));
+    const index = await env.KV.get('index', 'json'); if (index && !index.includes(key)) await env.KV.put('index', JSON.stringify([...index, key].sort()));
     return [200, 'ok'];
   }
   return [404, 'not_found'];
@@ -96,13 +117,14 @@ export default {
     catch (e) { console.log(String(e)); return new Response('error', { status: 500, headers }); }
   },
   async scheduled(event, env) {
-    const now = event.scheduledTime, byCode = {};
-    for (const s of await subs(env, 'sub:')) { const t = local(now, s.tz); if (t.hour === 9 || t.hour === 20) (byCode[s.code] ||= []).push({ ...s, t }); }
+    const now = event.scheduledTime, byCode = {}, check = new Date(now).getUTCMinutes() % 5 === 0;
+    for (const s of await phones(env, check)) { const t = local(now, s.tz); (byCode[s.code] ||= []).push({ ...s, t, kinds: due(s.prefs, t) }); }
     for (const [code, list] of Object.entries(byCode)) try {
-      const since = 'feed-' + (now - 36 * 3600e3).toString(36);
-      const [home, ...parts] = await Promise.all([record(env, code, 'home'), range(env, code, 'task-', 'task.'), range(env, code, 'care-', 'care.'), range(env, code, since, 'feed.')]);
+      // Решту бази читаємо лише тоді, коли вона комусь зараз потрібна
+      const need = new Set(list.flatMap(s => s.kinds)), get = (ks, from, to) => (ks.some(k => need.has(k)) ? range(env, code, from, to) : []);
+      const [home, ...parts] = await Promise.all([need.size ? record(env, code, 'home') : {}, reminds(env, code, check), get(['tasks'], 'task-', 'task.'), get(['care'], 'care-', 'care.'), get(['dates'], 'date-', 'date.'), get(MEALS, 'feed-' + (now - MEAL_GAP).toString(36), 'feed.')]);
       if (!home) continue;
-      for (const s of list) for (const m of reminders(parts.flat(), home, s.who, s.t, s.tz)) if (s.prefs[m.kind]) await push(env, s, m);
+      for (const s of list) for (const m of reminders(parts.flat(), home, s.who, s.t, s.tz, s.prefs, now)) await push(env, s, m).catch(e => console.log(String(e)));
     } catch (e) { console.log(String(e)); }
   },
 };

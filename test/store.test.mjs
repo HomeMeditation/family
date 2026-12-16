@@ -55,5 +55,7 @@ test('власник телефону перший, підписи за вибо
   S.setMe('b'); assert.deepEqual(S.pair(), ['b', 'a']);
   assert.equal(S.roleOf('b'), 'Твоє імʼя');
   S.setForm('f'); assert.equal(S.roleOf('b'), 'Дівчинка'); assert.equal(S.roleOf('a'), 'Хлопчик');
+  S.setMe('a'); assert.equal(S.getMe(), 'b'); assert.ok(S.isSure());      // вибір остаточний, доки не приєднаємося до сімʼї наново
+  const keep = Object.values(S.all()); S.replaceAll(keep); assert.ok(!S.isSure());
   S.setMe('a'); assert.deepEqual(S.pair(), ['a', 'b']); assert.equal(S.roleOf('a'), 'Хлопчик');
 });

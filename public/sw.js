@@ -1,5 +1,5 @@
 // Кешує застосунок, щоб він відкривався й без інтернету.
-const CACHE = 'family-v3';
+const CACHE = 'family-v4';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'])).then(() => self.skipWaiting()));
@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
 // Сповіщення. iOS вимагає показувати кожне, інакше забере дозвіл.
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data.json(); } catch { /* порожнє */ }
-  e.waitUntil(self.registration.showNotification(m.title || 'Дім', { body: m.body || '', icon: 'icon-192.png', tag: m.tag, data: { tab: m.tab || 'today' } }));
+  e.waitUntil(self.registration.showNotification(m.title || 'Мурмяу', { body: m.body || '', icon: 'icon-192.png', tag: m.tag, data: { tab: m.tab || 'today' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

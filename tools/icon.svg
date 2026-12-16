@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop offset="0" stop-color="#3f6d73"/><stop offset=".52" stop-color="#7f9d99"/><stop offset="1" stop-color="#eeb3a1"/></linearGradient>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffe9c8" stop-opacity=".75"/><stop offset=".6" stop-color="#ffdcb4" stop-opacity=".25"/><stop offset="1" stop-color="#ffdcb4" stop-opacity="0"/></radialGradient>
+    <radialGradient id="f" cx=".42" cy=".22" r=".9"><stop offset="0" stop-color="#fffaf2"/><stop offset=".55" stop-color="#fde2cc"/><stop offset="1" stop-color="#eaae94"/></radialGradient>
+    <g id="ear"><path d="M23 54 25 19q1-7 8-3l22 20Z" fill="#f6c9b0" stroke="#f6c9b0" stroke-width="5" stroke-linejoin="round"/><path d="M30 44l1-16 11 10Z" fill="#e48f7b" stroke="#e48f7b" stroke-width="2" stroke-linejoin="round"/></g>
+    <g id="side"><ellipse cx="41" cy="69" rx="7.400" ry="8.400" fill="#6b4438"/><ellipse cx="26" cy="83" rx="7.500" ry="4.600" fill="#f0917d" opacity=".6"/></g>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <circle cx="512" cy="545" r="520" fill="url(#glow)"/>
+  <g transform="translate(62 68) scale(7.500)">
+    <use href="#ear"/><use href="#ear" transform="matrix(-1 0 0 1 120 0)"/>
+    <ellipse cx="60" cy="73" rx="46" ry="37" fill="url(#f)"/>
+    <use href="#side"/><use href="#side" transform="matrix(-1 0 0 1 120 0)"/>
+    <circle cx="38.700" cy="65.800" r="2.700" fill="#fff"/><circle cx="76.700" cy="65.800" r="2.700" fill="#fff"/>
+    <path d="M55 78h10q3 0 1 3l-4 4q-2 1.500-4 0l-4-4q-2-3 1-3Z" fill="#d57567"/>
+    <path d="M60 86v1.500q0 6-6 6.500-4 0-6-3.500M60 87.500q0 6 6 6.500 4 0 6-3.500" fill="none" stroke="#6b4438" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 // Що саме писати у сповіщеннях. Чиста логіка без мережі, щоб її можна було перевірити тестами.
-export const KINDS = ['feed', 'bowl', 'care', 'tasks', 'mood'];
+import { MEALS, onDay, remind } from './prefs.js';
+
 const NEEDS = { hug: 'Хоче обіймів', quiet: 'Хоче трохи тиші', talk: 'Хоче поговорити', food: 'Хоче чогось смачного', walk: 'Хоче прогулятися', help: 'Просить допомоги' };
 
 export function local(now, tz) {
@@ -9,25 +10,55 @@ export function local(now, tz) {
 const days = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const join = a => a.slice(0, 3).join(', ') + (a.length > 3 ? ` і ще ${a.length - 3}` : '');
 
-// Подія щойно: погодували кота або комусь щось потрібно. Нотатку до настрою не показуємо: екран блокування бачать сторонні.
-export function eventMessage(r, home, tz, now = Date.now()) {
-  if (!r || r.del || !home) return null;
-  if (r.type === 'feed' && now - r.at < 30 * 60000) return { kind: 'feed', from: r.by, key: r.id, title: home.cat, body: `Погодовано о ${local(r.at, tz).time} (${home[r.by] || '?'})`, tab: 'today' };
-  if (r.type === 'mood' && NEEDS[r.need] && now - r.upd < 30 * 60000) return { kind: 'mood', from: r.who, key: `${r.id}:${r.need}`, title: home[r.who] || 'Дім', body: NEEDS[r.need], tab: 'today' };
-  return null;
+// Подія щойно: погодували кота, обрано настрій, комусь щось потрібно, нове бажання. to — кому писати.
+// Нотатку до настрою не показуємо: екран блокування бачать сторонні. key не дає надіслати те саме двічі.
+const MOODS = ['', 'важко', 'сумно', 'так собі', 'добре', 'чудово'], FRESH = 30 * 60000;
+export function eventMessages(r, home, to, tz, now = Date.now()) {
+  if (!r || r.del || !home || now - r.upd > FRESH) return [];
+  const name = w => home[w] || 'Мурмяу';
+  if (r.type === 'feed' && r.by !== to && now - r.at < FRESH) return [{ kind: 'feed', key: r.id, title: home.cat, body: `Погодовано о ${local(r.at, tz).time} (${name(r.by)})`, tab: 'today' }];
+  if (r.type === 'mood' && r.who !== to) return [
+    MOODS[r.level] && { kind: 'level', key: `${r.id}:l${r.level}`, title: name(r.who), body: `Настрій: ${MOODS[r.level]}`, tab: 'today' },
+    NEEDS[r.need] && { kind: 'mood', key: `${r.id}:${r.need}`, title: name(r.who), body: NEEDS[r.need], tab: 'today' },
+  ].filter(Boolean);
+  // Лише нове бажання, а не кожна правка. Хто готує подарунок, не згадуємо ніколи.
+  if (r.type === 'wish' && r.by !== to && !r.got && now - r.at < 20 * 36e5) return [{ kind: 'wish', tag: r.id, key: r.id, title: name(r.by), body: `${r.owner === 'both' ? 'Нове спільне бажання' : r.owner === to ? 'Записано твоє бажання' : 'Нове бажання'}: ${r.title}`, tab: 'wish' }];
+  return [];
 }
 
-// Нагадування за розкладом: вранці о 9 — справи й здоров'я кота, о 20 — якщо миску не відмічали.
-export function reminders(records, home, who, { date, hour }, tz) {
-  const live = records.filter(r => r && !r.del), out = [];
-  if (hour === 9) {
+// Нагадування за розкладом телефона
+const plural = (n, a, b, c) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? b : c}`;
+const when = n => (n === 0 ? 'сьогодні' : n === 1 ? 'завтра' : `через ${plural(n, 'день', 'дні', 'днів')}`);
+const plus = (date, n) => new Date(Date.parse(date) + n * 864e5).toISOString().slice(0, 10);
+// Чи припадає важлива дата на цей день; 29 лютого у звичайний рік святкуємо 28-го (як у src/store.js)
+function isOn(r, day) {
+  if (!r.yearly) return r.date === day;
+  const y = +day.slice(0, 4), [, m, d] = r.date.split('-').map(Number);
+  return day === `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, new Date(Date.UTC(y, m, 0)).getUTCDate())).padStart(2, '0')}`;
+}
+
+// Що з розкладу цього телефона припадає на цю хвилину.
+export const due = (prefs, { time }) => [...MEALS, 'tasks', 'care', 'dates'].filter(k => prefs[k].on && prefs[k].time === time);
+export function reminders(records, home, who, { date, time }, tz, prefs, now = Date.now()) {
+  const live = records.filter(r => r && !r.del), out = [], kinds = due(prefs, { time }), has = k => kinds.includes(k);
+  if (has('tasks')) {
     const tasks = live.filter(r => r.type === 'task' && !r.done && r.date && (r.kind === 'us' ? r.date === date : r.date <= date) && (r.who === 'both' || r.who === who)).sort((a, b) => b.date.localeCompare(a.date));
-    if (tasks.length) out.push({ kind: 'tasks', title: 'На сьогодні', body: join(tasks.map(t => t.title)), tab: 'today' });
-    for (const c of live.filter(r => r.type === 'care' && r.next)) {
-      const n = days(date, c.next);
-      if (n === 3 || n === 1 || n === 0) out.push({ kind: 'care', title: home.cat, body: `${c.title}: ${['сьогодні', 'завтра', '', 'через 3 дні'][n]}`, tab: 'cat' });
-    }
+    if (tasks.length) out.push({ kind: 'tasks', title: prefs.tasks.text, body: join(tasks.map(t => t.title)), tab: 'today' });
   }
-  if (hour === 20 && !live.some(r => r.type === 'feed' && local(r.at, tz).date === date)) out.push({ kind: 'bowl', title: home.cat, body: 'Сьогодні їжу ще не відмічали', tab: 'today' });
+  if (has('care')) for (const c of live.filter(r => r.type === 'care' && r.next)) {
+    const n = days(date, c.next);
+    if (prefs.care.ahead.includes(n)) out.push({ kind: 'care', tag: c.id, title: home.cat, body: `${c.title}: ${when(n)}`, tab: 'cat' });
+  }
+  if (has('dates')) for (const r of live.filter(r => r.type === 'date' && r.date)) for (const n of prefs.dates.ahead) {
+    const day = plus(date, n); if (!isOn(r, day)) continue;
+    const y = r.yearly ? +day.slice(0, 4) - (r.year || +r.date.slice(0, 4)) : 0, w = when(n);
+    out.push({ kind: 'dates', tag: r.id, title: r.title, body: w[0].toUpperCase() + w.slice(1) + (y > 0 ? `, ${plural(y, 'рік', 'роки', 'років')}` : ''), tab: 'today' });
+  }
+  // Якщо кота щойно погодували, про їжу не нагадуємо
+  const fed = live.some(r => r.type === 'feed' && now - r.at < MEAL_GAP);
+  for (const k of MEALS) if (has(k) && !fed) out.push({ kind: k, title: home.cat, body: prefs[k].text, tab: 'today' });
+  const shared = live.filter(r => r.type === 'remind').map(remind).filter(Boolean);
+  for (const r of [...shared, ...prefs.own]) if (r.on && r.time === time && onDay(r, date)) out.push({ kind: 'remind', tag: r.id, title: 'Нагадування', body: r.text, tab: 'today' });
   return out;
 }
+export const MEAL_GAP = 2 * 36e5;

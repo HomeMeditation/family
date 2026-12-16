@@ -1,11 +1,12 @@
 // Усі дані — записи { id, type, upd, by, del, ... }. Кожен запис самостійний і має час зміни:
 // дві копії (два айфони) зливаються через merge(), новіший запис перемагає.
-const KEY = 'family-data', ME = 'family-me', DIRTY = 'family-dirty';
+const KEY = 'family-data', ME = 'family-me', SURE = 'family-me-sure', DIRTY = 'family-dirty';
 const ls = globalThis.localStorage;
 const read = (k, d) => { try { return JSON.parse(ls.getItem(k)) ?? d; } catch { return d; } };
 
 let data = ls ? read(KEY, {}) : {};
 let me = ls ? read(ME, null) : null;       // 'a' або 'b' — хто користується цим телефоном
+let sure = !!ls?.getItem(SURE);            // вибір підтверджено, далі він незмінний
 let queue = new Set(ls ? read(DIRTY, []) : []);   // змінене тут, але ще не відправлене в базу
 let version = 0;
 const subs = new Set();
@@ -19,7 +20,7 @@ export const ping = () => { version++; subs.forEach(f => f()); };
 export const dirty = () => [...queue];
 export function clean(id, upd) { if (upd === undefined || data[id]?.upd === upd) { queue.delete(id); ls?.setItem(DIRTY, JSON.stringify([...queue])); } }
 export function dirtyAll() { queue = new Set(Object.keys(data)); commit(); }
-export function replaceAll(records) { data = {}; queue = new Set(); for (const r of records) data[r.id] = r; me = null; ls?.removeItem(ME); commit(); }
+export function replaceAll(records) { data = {}; queue = new Set(); for (const r of records) data[r.id] = r; me = null; sure = false; ls?.removeItem(ME); ls?.removeItem(SURE); commit(); }
 export const saveFailed = () => failed;
 export const subscribe = f => { subs.add(f); return () => subs.delete(f); };
 export const getVersion = () => version;
@@ -59,7 +60,9 @@ export function merge(records, local = false) {
 
 // ---------- Родина ----------
 export const getMe = () => me;
-export function setMe(w) { me = w; ls?.setItem(ME, JSON.stringify(w)); version++; subs.forEach(f => f()); }
+// Обрати можна один раз: інакше з чужого боку видно таємні подарунки й відповіді
+export const isSure = () => sure;
+export function setMe(w) { if (sure) return; me = w; sure = true; ls?.setItem(ME, JSON.stringify(w)); ls?.setItem(SURE, '1'); version++; subs.forEach(f => f()); }
 export const other = w => (w === 'a' ? 'b' : 'a');
 export const home = () => get('home') || { a: 'Я', b: 'Ми', cat: 'Кіт' };
 export const nameOf = w => home()[w] || '';

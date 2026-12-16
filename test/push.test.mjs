@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encrypt, vapid, b64, unb64, goodEndpoint } from '../server/webpush.js';
-import { eventMessage, reminders, local } from '../server/messages.js';
+import { eventMessages, reminders, due, local } from '../server/messages.js';
+import { clean, onDay, remind, slot } from '../server/prefs.js';
 
 test('шифрування збігається з прикладом RFC 8291', async () => {
   const pub = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8', raw = unb64(pub), c = { name: 'ECDH', namedCurve: 'P-256' };
@@ -21,23 +22,50 @@ test('адреси: лише служби сповіщень', () => {
   for (const u of ['http://web.push.apple.com/', 'https://evil.com/push.apple.com', 'https://xpush.apple.com.evil.com/', 'https://localhost/', 5]) assert.ok(!goodEndpoint(u), String(u));
 });
 const home = { a: 'Тест А', b: 'Тест Б', cat: 'Мурчик' }, tz = 'Europe/Kyiv';
-test('подія: їжа і потреба, без старих, видалених і нотаток', () => {
-  const now = Date.parse('2026-12-16T06:10:00Z'), f = { id: 'feed-1', type: 'feed', by: 'a', at: now, upd: now };
-  assert.equal(eventMessage(f, home, tz, now).body, 'Погодовано о 08:10 (Тест А)');
-  assert.equal(eventMessage({ ...f, del: true }, home, tz, now), null);
-  assert.equal(eventMessage({ ...f, at: now - 36e5 }, home, tz, now), null);
-  const m = eventMessage({ id: 'm', type: 'mood', who: 'b', need: 'hug', note: 'секрет', upd: now }, home, tz, now);
-  assert.deepEqual([m.title, m.body], ['Тест Б', 'Хоче обіймів']);
-  assert.equal(eventMessage({ id: 'm', type: 'mood', who: 'b', need: '', upd: now }, home, tz, now), null);
-  assert.equal(eventMessage({ id: 'w', type: 'wish', reserved: true, upd: now }, home, tz, now), null);
+const now = Date.parse('2026-12-16T06:10:00Z'), ev = (r, to) => eventMessages({ id: 'x', upd: now, at: now, ...r }, home, to, tz, now);
+test('події: їжа, настрій, потреба; без старих, видалених і нотаток', () => {
+  const f = { type: 'feed', by: 'a' };
+  assert.equal(ev(f, 'b')[0].body, 'Погодовано о 08:10 (Тест А)'); assert.deepEqual(ev(f, 'a'), []);
+  assert.deepEqual(ev({ ...f, del: true }, 'b'), []); assert.deepEqual(ev({ ...f, at: now - 36e5 }, 'b'), []); assert.deepEqual(ev({ ...f, upd: now - 36e5 }, 'b'), []);
+  const m = { type: 'mood', who: 'b', level: 4, need: 'hug', note: 'секрет' };
+  assert.deepEqual(ev(m, 'a').map(x => [x.kind, x.title, x.body]), [['level', 'Тест Б', 'Настрій: добре'], ['mood', 'Тест Б', 'Хоче обіймів']]); assert.deepEqual(ev(m, 'b'), []);
+  assert.deepEqual(ev({ ...m, need: '' }, 'a').map(x => x.kind), ['level']); assert.notEqual(ev(m, 'a')[0].key, ev({ ...m, level: 2 }, 'a')[0].key);
 });
-test('нагадування: ранок і вечір', () => {
-  const at = h => ({ date: '2026-12-16', hour: h });
+test('бажання: лише нове і без таємниці про подарунок', () => {
+  const w = { type: 'wish', by: 'a', owner: 'a', title: 'Плед' };
+  assert.equal(ev(w, 'b')[0].body, 'Нове бажання: Плед'); assert.equal(ev({ ...w, owner: 'both' }, 'b')[0].body, 'Нове спільне бажання: Плед'); assert.equal(ev({ ...w, owner: 'b' }, 'b')[0].body, 'Записано твоє бажання: Плед');
+  assert.deepEqual(ev(w, 'a'), []); assert.deepEqual(ev({ ...w, at: now - 3 * 864e5, reserved: true }, 'b'), []);
+});
+const P = clean(), at = (time, date = '2026-12-16') => ({ date, time }), run = (R, t, p = P) => reminders(R, home, 'a', t, tz, p, now);
+test('розклад: справи, здоровʼя, їжа', () => {
   const R = [{ type: 'task', title: 'Моя', who: 'a', date: '2026-12-16' }, { type: 'task', title: 'Чужа', who: 'b', date: '2026-12-16' }, { type: 'task', title: 'Готова', who: 'both', date: '2026-12-16', done: true }, { type: 'task', title: 'Потім', who: 'both', date: '2026-12-17' },
-    { type: 'care', title: 'Щеплення', next: '2026-12-19' }, { type: 'care', title: 'Вага', next: '2026-12-18' }];
-  assert.deepEqual(reminders(R, home, 'a', at(9), tz).map(m => m.body), ['Моя', 'Щеплення: через 3 дні']);
-  assert.deepEqual(reminders(R, home, 'a', at(20), tz).map(m => m.kind), ['bowl']);
-  assert.deepEqual(reminders([{ type: 'feed', at: Date.parse('2026-12-15T22:30:00Z') }], home, 'a', at(20), tz), []);
-  assert.equal(local(Date.parse('2026-07-01T06:00:00Z'), tz).hour, 9);
-  assert.equal(local(Date.parse('2026-12-16T07:00:00Z'), tz).hour, 9);
+    { type: 'task', title: 'Вчорашня ідея', kind: 'us', who: 'both', date: '2026-12-15' }, { type: 'care', title: 'Щеплення', next: '2026-12-19' }, { type: 'care', title: 'Вага', next: '2026-12-18' }];
+  assert.deepEqual(run(R, at('09:00')).map(m => m.body), ['Моя', 'Щеплення: через 3 дні']); assert.deepEqual(run(R, at('09:05')), []);
+  assert.deepEqual(['07:30', '17:00', '23:00'].map(t => run([], at(t))[0].body), ['Час снідати', 'Час обідати', 'Час вечеряти']);
+  assert.deepEqual(run([{ type: 'feed', at: now - 36e5 }], at('07:30')), []); assert.equal(run([{ type: 'feed', at: now - 3 * 36e5 }], at('07:30')).length, 1); assert.equal(run([{ type: 'feed', at: now, del: true }], at('07:30')).length, 1);
+  assert.equal(local(Date.parse('2026-07-01T06:00:00Z'), tz).time, '09:00'); assert.equal(local(Date.parse('2026-12-16T07:00:00Z'), tz).time, '09:00');
+});
+test('свій час, слова й вимкнене', () => {
+  const p = clean({ lunch: { time: '18:33', text: ' Час   їсти ' }, tasks: { on: false }, care: { ahead: [7] } });
+  assert.equal(run([], at('18:33'), p)[0].body, 'Час їсти'); assert.deepEqual(run([], at('18:30'), p), []); assert.deepEqual(run([], at('17:00'), p), []);
+  assert.deepEqual(run([{ type: 'task', title: 'Т', who: 'both', date: '2026-12-16' }, { type: 'care', title: 'Вага', next: '2026-12-23' }, { type: 'care', title: 'Ліки', next: '2026-12-16' }], at('09:00'), p).map(m => m.body), ['Вага: через 7 днів']);
+});
+test('важливі дати: щорічні, разові, 29 лютого', () => {
+  const r = { id: 'date-1', type: 'date', title: 'Річниця', date: '2026-03-10', yearly: true, year: 2019 };
+  assert.deepEqual([at('09:00', '2027-03-10'), at('09:00', '2027-03-09'), at('09:00', '2027-03-03'), at('09:00', '2027-03-05')].map(t => run([r], t).map(m => m.body)), [['Сьогодні, 8 років'], ['Завтра, 8 років'], ['Через 7 днів, 8 років'], []]);
+  assert.equal(run([{ ...r, yearly: false, date: '2027-01-01' }], at('09:00', '2026-12-31'))[0].body, 'Завтра');
+  assert.equal(run([{ ...r, date: '2024-02-29', year: 0 }], at('09:00', '2027-02-28'))[0].body, 'Сьогодні, 3 роки');
+});
+test('нагадування: спільні й особисті, раз або щотижня', () => {
+  const p = clean({ own: [{ id: 'x1', text: 'Полити квіти', time: '10:00', days: [2] }, { id: 'x2', text: 'Ні', time: '10:00', days: [] }, { id: 'x3', text: 'Вимкнене', time: '10:00', days: [2], on: false }] });
+  const R = [{ id: 'remind-1', type: 'remind', text: 'Кіно', time: '10:00', date: '2026-12-16', days: [], on: true }, { id: 'remind-2', type: 'remind', text: 'Завтра', time: '10:00', date: '2026-12-17', days: [], on: true }, { id: 'remind-3', type: 'remind', text: 'Видалене', time: '10:00', date: '2026-12-16', days: [], del: true }];
+  assert.equal(p.own.length, 2); assert.deepEqual(run(R, at('10:00'), p).map(m => [m.body, m.tag]), [['Кіно', 'remind-1'], ['Полити квіти', 'x1']]); assert.deepEqual(run(R, at('10:00', '2026-12-18'), p), []);
+  assert.ok(onDay({ date: '', days: [6] }, '2026-12-20')); assert.equal(remind({ id: 'a', text: 'т', time: '10:00', date: '2026-12-16', days: [1] }).days.length, 0); assert.equal(remind({ id: 'a', text: ' ', time: '10:00', days: [1] }), null);
+});
+test('старі підписки: «так» і «ні» розуміємо, зайве відкидаємо', () => {
+  const p = clean({ feed: false, bowl: true, evil: 1, care: { time: '99:99', ahead: ['x'] }, own: 'ні' });
+  assert.equal(p.feed.on, false); assert.equal(p.bowl, undefined); assert.equal(p.evil, undefined); assert.deepEqual(p.lunch, { on: true, time: '17:00', text: 'Час обідати' }); assert.deepEqual(p.care, P.care); assert.deepEqual(p.own, []);
+  assert.deepEqual(clean(p), p); assert.equal(slot('23:59'), '23:59'); assert.equal(slot('24:00'), ''); assert.equal(slot('7:00'), ''); assert.deepEqual(due(P, at('09:00')), ['tasks', 'care', 'dates']);
+  const big = clean({ own: Array.from({ length: 30 }, (_, i) => ({ id: 'remind-mxqgcdvxabcdef' + i, text: 'я'.repeat(500), time: '10:00', days: [0, 1, 2, 3, 4, 5, 6] })) });
+  assert.equal(big.own.length, 10); assert.ok(JSON.stringify(big).length < 3400);      // разом з адресою підписки має влізти в 4000
 });

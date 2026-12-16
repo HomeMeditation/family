@@ -3,17 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Дім</title>
+<title>Мурмяу</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#48757a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Дім">
+<meta name="apple-mobile-web-app-title" content="Мурмяу">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>(function(){var m=null;try{m=localStorage.getItem("family-theme")}catch(e){}var h=new Date().getHours();document.documentElement.dataset.theme=m||(h>=7&&h<19?"day":"night")})()</script>
+<script>(function(){var m=null;try{m=localStorage.getItem("family-theme")}catch(e){}var d=new Date(),h=d.getHours();document.documentElement.dataset.theme=m||(h>=7&&(h<19||d.toDateString()=="Wed Dec 16 2026")?"day":"night")})()</script>
 </head>
 <body>
 <div id="root"></div>

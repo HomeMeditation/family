@@ -1,5 +1,5 @@
 {
-  "name": "Дім", "short_name": "Дім", "description": "Сімейний органайзер", "lang": "uk",
+  "name": "Мурмяу", "short_name": "Мурмяу", "description": "Сімейний органайзер", "lang": "uk",
   "start_url": "./", "scope": "./", "display": "standalone",
   "background_color": "#f7eadf", "theme_color": "#48757a",
   "icons": [

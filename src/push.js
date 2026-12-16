@@ -1,15 +1,16 @@
 // Сповіщення: дозвіл, підписка цього телефона і звернення до сервера (папка server).
 import * as S from './store.js';
 import { getCode } from './sync.js';
+import { clean } from '../server/prefs.js';
 
-const SERVER = 'https://family-push.lavrykpl.workers.dev', KEY = 'BH8P7bF_2N3OcQUR28Gzozh7wvioH-iPhusocP4zp38pLotoh_-6ohOhoHvakdH5jTRUtZm-rllD1Cad3QwUgEA';
-const ls = globalThis.localStorage, PREFS = 'family-push';
-export const KINDS = [['feed', 'Кота погодовано'], ['bowl', 'Миска порожня до 20:00'], ['care', 'Здоровʼя кота'], ['tasks', 'Справи на сьогодні, о 9:00'], ['mood', 'Комусь щось потрібно']];
+const SERVER = import.meta.env?.DEV ? 'http://localhost:8787' : 'https://family-push.lavrykpl.workers.dev', KEY = 'BH8P7bF_2N3OcQUR28Gzozh7wvioH-iPhusocP4zp38pLotoh_-6ohOhoHvakdH5jTRUtZm-rllD1Cad3QwUgEA';
+const ls = globalThis.localStorage, PREFS = 'family-push', OLD = 'family-push-old';
 const post = (path, body) => fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: getCode(), ...body }) });
 
 export const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-export const prefs = () => { try { return JSON.parse(ls.getItem(PREFS)); } catch { return null; } };   // null — вимкнено
+export const prefs = () => { try { const p = JSON.parse(ls.getItem(PREFS)); return p && clean(p); } catch { return null; } };   // null — вимкнено
 const save = p => { p ? ls.setItem(PREFS, JSON.stringify(p)) : ls.removeItem(PREFS); S.ping(); };
+const last = () => { try { return JSON.parse(ls.getItem(OLD)); } catch { return null; } };   // обране до вимкнення
 const within = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
 
 async function subscription() {
@@ -23,26 +24,31 @@ async function register(p) {
 }
 // Повертає '' або пояснення, що не так.
 export async function enable() {
-  if (await Notification.requestPermission() !== 'granted') return 'Дозвіл не надано. Його можна ввімкнути в Параметрах iPhone: Сповіщення → Дім.';
-  const p = prefs() || Object.fromEntries(KINDS.map(([k]) => [k, true]));
+  if (await Notification.requestPermission() !== 'granted') return 'Дозвіл не надано. Його можна ввімкнути в Параметрах iPhone: Сповіщення → Мурмяу.';
+  const p = prefs() || clean(last());
   try { await register(p); save(p); return ''; }
   catch (e) { return e.message === 'no_family' ? 'Записи ще не відправилися в базу. Спробуй за хвилину.' : 'Не вдалося увімкнути. Перевір інтернет і спробуй ще раз.'; }
 }
-export async function setPref(k, on) {
-  const old = prefs(), p = { ...old, [k]: on };
-  save(p);
-  try { await register(p); return true; } catch { save(old); return false; }
+// Повзунок рухається одразу. На сервер ідемо по черзі, щоб швидкі зміни не затерли одна одну; не вийшло — повертаємо, як було.
+let line = Promise.resolve();
+export function setPrefs(next) {
+  const old = prefs(), today = S.iso(), own = (next.own || old.own).filter(r => !r.date || r.date >= today);
+  save(clean({ ...old, ...next, own }));
+  return line = line.then(async () => {
+    try { if (prefs()) await register(prefs()); return true; }
+    catch { const now = prefs(); if (now) save(clean({ ...now, ...Object.fromEntries(Object.keys(next).map(k => [k, old[k]])) })); return false; }
+  });
 }
 export async function disable() {
   const sub = await subscription().catch(() => null);
   if (sub) { await post('/unsubscribe', { endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe().catch(() => {}); }
-  save(null);
+  ls.setItem(OLD, JSON.stringify(prefs())); save(null);
 }
 export async function test() { try { return (await post('/test', { endpoint: (await subscription()).endpoint })).ok; } catch { return false; } }
 
 // Викликає sync.js, коли запис уже в базі. Що саме писати й кому, вирішує сервер.
 export function announce(r) {
-  if (r.del || !(r.type === 'feed' || (r.type === 'mood' && r.need))) return;
+  if (r.type !== 'remind' && (r.del || !['feed', 'mood', 'wish'].includes(r.type))) return;      // про нагадування сервер має знати і зміни, і видалення
   post('/event', { id: r.id }).catch(() => {});
 }
 // Адреса підписки з часом змінюється, тож оновлюємо її при запуску і коли змінився власник телефона.
