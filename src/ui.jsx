@@ -40,6 +40,16 @@ export const Empty = ({ title, text }) => <div className="empty"><CatLamp classN
 // ---------- Елементи керування ----------
 export const Btn = ({ children, kind = '', ...p }) => <button type="button" className={'btn ' + kind} {...p}>{children}</button>;
 
+// Кнопка, що показує результат на собі: після дії малюється галочка й міняється напис.
+// on рахуємо з записів, а не з натискання, тож вона правдива й після повторного відкриття.
+export const DoBtn = ({ on, text, did, kind = '', onClick }) => (
+  <button type="button" className={'btn ' + (on ? 'did' : kind)} aria-disabled={on || undefined} onClick={() => !on && onClick()}>
+    {on && <motion.svg className="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" initial={{ scale: 0.5 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 500, damping: 18 }}>
+      <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.32, ease: 'easeOut' }} /></motion.svg>}
+    <span aria-live="polite">{on ? did : text}</span>
+  </button>
+);
+
 export function Seg({ value, onChange, options, label }) {
   const id = useId();
   return (
@@ -69,11 +79,11 @@ export const Switch = ({ label, on, onChange }) => (
 );
 
 // ---------- Шторка: ✕ ліворуч, ✓ праворуч, як у системних формах ----------
-export function Sheet({ open, onClose, title, onSave, canSave = true, className = '', foot, children }) {
+export function Sheet({ open, onClose, title, onSave, canSave = true, className = '', foot, right, children }) {
   return createPortal(
-    <AnimatePresence>{open && <SheetIn key="s" {...{ onClose, title, onSave, canSave, className, foot, children }} />}</AnimatePresence>, document.body);
+    <AnimatePresence>{open && <SheetIn key="s" {...{ onClose, title, onSave, canSave, className, foot, right, children }} />}</AnimatePresence>, document.body);
 }
-function SheetIn({ onClose, title, onSave, canSave, className, foot, children }) {
+function SheetIn({ onClose, title, onSave, canSave, className, foot, right, children }) {
   const drag = useDragControls(), ref = useRef(null), close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
@@ -102,7 +112,7 @@ function SheetIn({ onClose, title, onSave, canSave, className, foot, children })
         <i className="grab" />
         <button type="button" className="round" onClick={onClose} aria-label="Закрити"><X /></button>
         <h2>{title}</h2>
-        {onSave ? <button type="submit" className="round main" disabled={!canSave} aria-label="Зберегти"><Check /></button> : <span className="round ghost" />}
+        {onSave ? <button type="submit" className="round main" disabled={!canSave} aria-label="Зберегти"><Check /></button> : right || <span className="round ghost" />}
       </div>
       <div className="sheet-body">{children}</div>
       {foot}
@@ -118,11 +128,12 @@ export function Toasts() {
   const [t, set] = useState(null);
   show = set;
   useEffect(() => { if (!t) return; const h = setTimeout(() => set(null), t.undo ? 5000 : 2600); return () => clearTimeout(h); }, [t]);
-  return <div className="toast-wrap" role="status"><AnimatePresence>
-    {t && <motion.div key={t.id} className="toast glass" initial={{ y: 24, scale: 0.94 }} animate={{ y: 0, scale: 1 }} exit={{ y: 90 }} transition={spring}>
+  // окремо від екрана, інакше відкрита шторка накриває повідомлення
+  return createPortal(<div className="toast-wrap" role="status"><AnimatePresence>
+    {t && <motion.div key={t.id} className="toast glass" initial={{ y: 24, scale: 0.94 }} animate={{ y: 0, scale: 1 }} exit={{ y: 24, opacity: 0 }} transition={spring}>
       <span>{t.text}</span>{t.undo && <button type="button" onClick={() => { t.undo(); set(null); }}>Повернути</button>}
     </motion.div>}
-  </AnimatePresence></div>;
+  </AnimatePresence></div>, document.body);
 }
 
 // Форма редагування: після закриття запис лишається, доки шторка не з'їде вниз.

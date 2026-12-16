@@ -3,6 +3,7 @@ import * as S from './store.js';
 import * as Y from './sync.js';
 import * as P from './push.js';
 import * as T from './theme.js';
+import * as V from './vault.js';
 import { JoinSheet } from './App.jsx';
 import { Btn, Field, Seg, Sheet, Switch, toast, useStore } from './ui.jsx';
 
@@ -27,9 +28,10 @@ function Body() {
       <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
     <p className="label">Вигляд</p>
-    <Seg label="Вигляд" value={mode} onChange={m => { T.setMode(m); setMode(m); }} options={[['auto', 'За часом'], ['day', 'День'], ['night', 'Вечір']]} />
+    <Seg label="Вигляд" value={mode} onChange={m => { T.setMode(m); setMode(m); V.soon(); }} options={[['auto', 'За часом'], ['day', 'День'], ['night', 'Вечір']]} />
     {mode === 'auto' && <p className="foot">Вечірній вигляд вмикається о {T.DAY_TO}:00 і триває до {T.DAY_FROM}:00.</p>}
     {Y.available && <Family />}
+    {Y.getCode() && <Chats onLook={() => setMode(T.getMode())} />}
     <Push />
     <p className="label">Дані</p>
     <div className="two"><Btn onClick={save}>Зберегти копію</Btn><Btn onClick={() => file.current.click()}>Відкрити копію</Btn></div>
@@ -56,6 +58,30 @@ function Family() {
     </> : <div className="two"><Btn kind="main" onClick={Y.createFamily}>Створити код</Btn><Btn onClick={() => setJoin(true)}>Ввести код</Btn></div>}
     <JoinSheet open={join} onClose={() => setJoin(false)} warn />
   </>;
+}
+
+// Особистий ключ розмов. Показуємо його лише на дотик: екран може бачити хтось поруч.
+function Chats({ onLook }) {
+  const [show, setShow] = useState(false), [enter, setEnter] = useState(false), [t, setT] = useState(''), [msg, setMsg] = useState('');
+  const k = V.prettyKey(V.key());
+  const keep = async () => {
+    try { if (navigator.share) await navigator.share({ text: `Дім, ключ розмов: ${k}` }); else { await navigator.clipboard.writeText(k); toast('Ключ скопійовано'); } V.setKept(); } catch (e) { if (e.name !== 'AbortError') toast('Виділи ключ і скопіюй'); }
+  };
+  const go = async () => {
+    const c = V.cleanKey(t);
+    if (!c) return setMsg('У ключі має бути 20 символів. Перевір, чи скопійовано повністю.');
+    setMsg('load');
+    try { if (await V.restore(c)) { setEnter(false); setMsg(''); setT(''); onLook(); toast('Розмови повернулися'); } else setMsg('За цим ключем розмов немає. Перевір його.'); }
+    catch { setMsg('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.'); }
+  };
+  return <><p className="label">Розмови з помічником</p>
+    {show && <div className="list form"><div className="field code"><label>Особистий ключ</label><p>{k}</p></div></div>}
+    <div className={'two' + (show ? ' gap' : '')}>{show ? <Btn kind="main" onClick={keep}>Зберегти ключ</Btn> : <Btn onClick={() => setShow(true)}>Показати ключ</Btn>}<Btn onClick={() => setEnter(true)}>Ввести ключ</Btn></div>
+    <p className="foot">Розмови у хмарі зашифровані, і прочитати їх можна лише з цим ключем. Збережи його в «Паролях» або «Нотатках»: загублений ключ не відновить ніхто.</p>
+    <Sheet open={enter} title="Особистий ключ" onClose={() => setEnter(false)} onSave={go} canSave={!!t.trim() && msg !== 'load'}>
+      <div className="list form"><Field label="Встав збережений ключ" value={t} onChange={e => { setT(e.target.value); setMsg(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={80} /></div>
+      <p className="foot" role="status">{msg === 'load' ? 'Розшифровую…' : msg || 'Розмови з хмари додадуться до тих, що вже є на цьому телефоні.'}</p>
+    </Sheet></>;
 }
 
 function Push() {

@@ -14,6 +14,7 @@ FB_KEY = "AIzaSyDuEyaffYVilZBiywGYXenUvCcXcj_TcL8"
 VAPID_PUBLIC = "BH8P7bF_2N3OcQUR28Gzozh7wvioH-iPhusocP4zp38pLotoh_-6ohOhoHvakdH5jTRUtZm-rllD1Cad3QwUgEA"
 # Через кому: основна модель і запасні, якщо основна перевантажена
 AI_TEXT = "gemini-4-hydrogen,gemini-3.1-flash-lite,gemini-3.5-flash-lite"
+AI_ROUTE = "gemini-3.1-flash-lite,gemini-3.5-flash-lite"   # вирішує, текст чи малюнок, і роздивляється фото перед правкою
 AI_IMAGE = "gemini-nano-banana-3,gemini-nano-banana-2.1"
 # Секрети задаються командою wrangler secret put: VAPID_PRIVATE, GEMINI_KEY, GEMINI_KEY_DRAW
 

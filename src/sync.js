@@ -16,7 +16,7 @@ let status = 'off', api = null, stop = null, busy = false;   // off | connecting
 const setStatus = s => { if (s !== status) { status = s; S.ping(); } };
 export const getStatus = () => status;
 
-async function connect() {
+export async function connect() {
   if (api) return api;
   const [{ initializeApp }, A, F] = await Promise.all([import('firebase/app'), import('firebase/auth'), import('firebase/firestore')]);
   const app = initializeApp(config), auth = A.getAuth(app);

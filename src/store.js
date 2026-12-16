@@ -95,6 +95,8 @@ export function addShop(names) {
   }
   return n;
 }
+// Чи все з переліку вже чекає у списку
+export const inShop = names => { const have = new Set(list('shop').filter(x => !x.done).map(x => x.title.toLowerCase())); return names.length > 0 && names.every(x => have.has(x.trim().toLowerCase())); };
 
 // ---------- Вішліст: що бачить той, хто дивиться ----------
 // Власник не повинен дізнатися, що подарунок уже заброньовано.

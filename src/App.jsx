@@ -33,6 +33,8 @@ export default function App() {
   useEffect(() => { const v = window.visualViewport; if (!v) return; const f = () => document.documentElement.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - v.height - v.offsetTop)) + 'px'); v.addEventListener('resize', f); v.addEventListener('scroll', f); return () => { v.removeEventListener('resize', f); v.removeEventListener('scroll', f); }; }, []);
   useEffect(() => { const f = e => { if (TABS.some(x => x[0] === e.data?.tab)) goRef.current(e.data.tab); }; navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f); }, []);
 
+  useEffect(() => { const f = () => document.documentElement.classList.toggle('scrolled', scrollY > 0); f(); addEventListener('scroll', f, { passive: true }); return () => removeEventListener('scroll', f); }, []);
+
   const go = (t, s = null) => {
     if (t === tab && !s) return scrollTo({ top: 0, behavior: 'smooth' });
     setTab(t); setSub(s); setAdd(0); scrollTo(0, 0);

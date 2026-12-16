@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Search } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import * as S from './store.js';
 import * as M from './meals.js';
-import { Btn, CheckBtn, Chips, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
+import { Btn, CheckBtn, Chips, DoBtn, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
 import { useAdd } from './App.jsx';
 
 export default function Food({ sub, add }) {
@@ -66,14 +66,15 @@ function View({ r, onClose, onEdit, onSaved }) {
   const keep = useRef(r); if (r) keep.current = r;
   const x = r || keep.current;
   const link = x && safeLink(x.link);
-  const toShop = () => { const n = S.addShop(x.ing.map(i => i.name)); toast(n ? `Додано в покупки: ${n}` : 'Усе це вже є у списку'); };
+  const names = x?.ing?.map(i => i.name) || [];
   return <Sheet open={!!r} title="Рецепт" onClose={onClose}>{x && <>
     {x.img && <img className="hero" src={x.img} alt="" />}
     <h3 className="r-title" lang={x.en ? 'en' : undefined}>{x.title}</h3>
     {x.load ? <p className="state" role="status">Відкриваю…</p> : <>
       <div className="two">
-        {x.ing.length > 0 && <Btn kind="main" onClick={toShop}>У покупки</Btn>}
+        {x.ing.length > 0 && <DoBtn kind="main" text="У покупки" did="У списку" on={S.inShop(names)} onClick={() => S.addShop(names)} />}
         {x.id ? <Btn onClick={() => onEdit(x)}>Змінити</Btn> : <Btn onClick={() => { const id = S.put('recipe', x); onSaved(S.get(id)); toast('Збережено в наші рецепти'); }}>Зберегти собі</Btn>}
+        {x.id && <Btn kind="icon" aria-label="Видалити рецепт" onClick={() => { onClose(); del(x.id, 'Рецепт видалено'); }}><Trash2 aria-hidden="true" /></Btn>}
       </div>
       {x.ing.length > 0 && <Group title="Продукти">{x.ing.map((i, n) => <div className="row" key={n}><div className="row-main"><span className="row-text"><span className="row-title">{i.name}</span></span><span className="row-right">{i.amount}</span></div></div>)}</Group>}
       {x.steps && <section className="group"><div className="group-head"><h2>Як готувати</h2>
