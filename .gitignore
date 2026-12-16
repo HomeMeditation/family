@@ -4,3 +4,6 @@ dist
 .claude
 # знімок екрана-оригінал лишається тільки на комп'ютері
 IMG_*
+# закритий ключ підпису сповіщень
+server/.vapid-private.json
+server/.wrangler

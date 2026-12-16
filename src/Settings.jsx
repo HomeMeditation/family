@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import * as S from './store.js';
 import * as Y from './sync.js';
+import * as P from './push.js';
 import { JoinSheet } from './App.jsx';
-import { Btn, Field, Seg, Sheet, toast, useStore } from './ui.jsx';
+import { Btn, Field, Seg, Sheet, Switch, toast, useStore } from './ui.jsx';
 
 export default function Settings({ open, onClose }) { return <Sheet open={open} title="Налаштування" onClose={onClose}><Body /></Sheet>; }
 function Body() {
@@ -24,6 +25,7 @@ function Body() {
       <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
     {Y.available && <Family />}
+    <Push />
     <p className="label">Дані</p>
     <div className="two"><Btn onClick={save}>Зберегти копію</Btn><Btn onClick={() => file.current.click()}>Відкрити копію</Btn></div>
     <input ref={file} type="file" accept=".json,application/json" hidden onChange={load} />
@@ -48,5 +50,20 @@ function Family() {
       <Btn kind="wide" onClick={share}>Надіслати код</Btn>
     </> : <div className="two"><Btn kind="main" onClick={Y.createFamily}>Створити код</Btn><Btn onClick={() => setJoin(true)}>Ввести код</Btn></div>}
     <JoinSheet open={join} onClose={() => setJoin(false)} warn />
+  </>;
+}
+
+function Push() {
+  useStore();
+  const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
+  const p = P.prefs();
+  const run = fn => async () => { setBusy(true); setMsg(''); try { setMsg(await fn() || ''); } finally { setBusy(false); } };
+  return <><p className="label">Сповіщення</p>
+    {!P.supported() ? <p className="foot first">Щоб отримувати сповіщення, додай «Дім» на початковий екран і відкрий його з іконки.</p>
+      : !Y.getCode() ? <p className="foot first">Спершу створи або введи сімейний код.</p>
+      : !p ? <Btn kind="wide" disabled={busy} onClick={run(P.enable)}>{busy ? 'Вмикаю…' : 'Увімкнути сповіщення'}</Btn>
+      : <><div className="list">{P.KINDS.map(([k, t]) => <Switch key={k} label={t} on={p[k] !== false} onChange={async v => { if (!await P.setPref(k, v)) toast('Не вдалося зберегти. Перевір інтернет'); }} />)}</div>
+        <div className="two gap"><Btn disabled={busy} onClick={run(async () => await P.test() ? 'Пробне сповіщення надіслано.' : 'Не вдалося надіслати. Спробуй вимкнути й увімкнути сповіщення.')}>Перевірити</Btn><Btn disabled={busy} onClick={run(P.disable)}>Вимкнути</Btn></div></>}
+    {msg && <p className="foot" role="status">{msg}</p>}
   </>;
 }

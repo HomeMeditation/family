@@ -29,11 +29,16 @@ export const get = id => (data[id] && !data[id].del ? data[id] : null);
 export const list = type => Object.values(data).filter(r => r.type === type && !r.del).sort((x, y) => y.at - x.at);
 export const all = () => data;
 
-export function put(type, fields, id = uid()) {
+// Назва починається з виду: так сервер сповіщень читає лише справи чи годування, а не всю базу.
+export function put(type, fields, id = `${type}-${uid()}`) {
   const now = Date.now();
   data = { ...data, [id]: { at: now, by: me, ...data[id], ...fields, id, type, del: false, upd: Math.max(now, (data[id]?.upd || 0) + 1) } };
   queue.add(id); commit();
   return id;
+}
+// Записи перших версій мали назви без виду. Нова назва однакова на обох телефонах, тож дублів не буде.
+export function upgrade() {
+  for (const t of ['task', 'care']) for (const r of list(t)) if (!r.id.startsWith(t + '-')) { const { id, upd, ...rest } = r; put(t, rest, `${t}-${id}`); remove(id); }
 }
 export const patch = (id, fields) => data[id] && put(data[id].type, fields, id);
 export function remove(id) {

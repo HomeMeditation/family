@@ -2,9 +2,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { init } from './sync.js';
+import * as P from './push.js';
 import './styles.css';
 
 init();
+P.init();
 
 createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>);
 

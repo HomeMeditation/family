@@ -97,7 +97,7 @@ button.row-main:active { background: var(--fill2); }
 .quick { display: flex; gap: 8px; margin: 14px 0 12px; }
 .quick input { flex: 1; min-width: 0; height: 50px; border-radius: 25px; border: 0; background: var(--fill2); padding: 0 18px; font-size: max(16px, 1rem); -webkit-appearance: none; }
 ::placeholder { color: var(--text3); opacity: 1; }
-.two { display: flex; gap: 10px; } .two .btn { flex: 1; padding: 0 10px; }
+.two { display: flex; gap: 10px; } .two.gap { margin-top: 12px; } .foot.first { padding-top: 0; } .two .btn { flex: 1; padding: 0 10px; }
 
 /* ---- Настрій ---- */
 .mood { padding: 14px 8px 10px; } .mood > p { padding: 0 8px 8px; font-weight: 500; }

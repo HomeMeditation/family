@@ -2,6 +2,7 @@
 // а незбережені в базі зміни чекають у черзі й відправляються, щойно з'явиться зв'язок.
 import * as S from './store.js';
 import { config } from './firebase.js';
+import { announce } from './push.js';
 
 const ls = globalThis.localStorage, CODE = 'family-code', CURSOR = 'family-cursor';
 const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -65,7 +66,7 @@ export async function flush() {
         t.set(ref, { json: JSON.stringify(mine), upd: mine.upd, srv: F.serverTimestamp() });
         return null;
       }));
-      if (newer) S.merge([newer]);
+      if (newer) S.merge([newer]); else announce(mine);
       S.clean(id, mine.upd);
     }
   } catch { if (navigator.onLine === false) setStatus('offline'); } finally { busy = false; }
@@ -90,6 +91,7 @@ export async function joinFamily(code) {
 
 export function init() {
   if (!config) return;
+  S.upgrade();
   const wake = () => { if (document.visibilityState === 'visible') { start(); flush(); } };
   let t; S.subscribe(() => { if (S.dirty().length) { clearTimeout(t); t = setTimeout(flush, 400); } });
   addEventListener('online', wake); document.addEventListener('visibilitychange', wake); setInterval(wake, 30000);

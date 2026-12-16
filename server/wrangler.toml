@@ -1,0 +1,19 @@
+name = "family-push"
+main = "index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[triggers]
+crons = ["0 * * * *"]   # щогодини; сервер сам дивиться, чи в телефона зараз 9:00 або 20:00
+
+[vars]
+SITE = "https://homemeditation.github.io/family/"
+ORIGINS = "https://homemeditation.github.io,http://localhost:8125"
+FB_PROJECT = "family-dim"
+FB_KEY = "AIzaSyDuEyaffYVilZBiywGYXenUvCcXcj_TcL8"
+VAPID_PUBLIC = "BH8P7bF_2N3OcQUR28Gzozh7wvioH-iPhusocP4zp38pLotoh_-6ohOhoHvakdH5jTRUtZm-rllD1Cad3QwUgEA"
+# VAPID_PRIVATE — секрет, задається командою wrangler secret put
+
+[[kv_namespaces]]
+binding = "KV"
+id = "3275bea1198d4a5d8dcfe345c7512c75"

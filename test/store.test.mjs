@@ -41,3 +41,11 @@ test('сімейний код', () => {
   assert.equal(Y.cleanCode(' ' + Y.prettyCode(c).toUpperCase() + '\n'), c);
   assert.equal(Y.cleanCode('abc'), null);
 });
+test('старі назви записів оновлюються один раз', () => {
+  S.merge([{ id: 'old1', type: 'task', title: 'Стара', upd: 5, at: 5, by: 'a' }]);
+  S.upgrade(); S.upgrade();
+  assert.equal(S.get('old1'), null);
+  assert.equal(S.list('task').filter(t => t.title === 'Стара').length, 1);
+  assert.equal(S.get('task-old1').at, 5);
+  assert.match(S.put('feed', {}), /^feed-/);
+});

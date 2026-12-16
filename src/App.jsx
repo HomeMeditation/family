@@ -15,7 +15,7 @@ const ADD = { tasks: 'Нова справа', food: 'Новий запис пр�
 
 export default function App() {
   useStore();
-  const [tab, setTab] = useState('today');
+  const [tab, setTab] = useState(() => { const t = location.hash.slice(1); if (t) history.replaceState(null, '', location.pathname); return TABS.some(x => x[0] === t) ? t : 'today'; });
   const [sub, setSub] = useState(null);      // який розділ відкрити всередині вкладки
   const [add, setAdd] = useState(0);         // «+» на нижній панелі: екран сам знає, що створювати
   const failed = S.saveFailed();
@@ -24,10 +24,15 @@ export default function App() {
   const [, tick] = useState(0);
   useEffect(() => { const f = () => tick(n => n + 1); document.addEventListener('visibilitychange', f); const h = setInterval(f, 60000); return () => { document.removeEventListener('visibilitychange', f); clearInterval(h); }; }, []);
 
+  // Дотик до сповіщення, коли застосунок уже відкритий
+  const goRef = useRef();
+  useEffect(() => { const f = e => { if (TABS.some(x => x[0] === e.data?.tab)) goRef.current(e.data.tab); }; navigator.serviceWorker?.addEventListener('message', f); return () => navigator.serviceWorker?.removeEventListener('message', f); }, []);
+
   const go = (t, s = null) => {
     if (t === tab && !s) return scrollTo({ top: 0, behavior: 'smooth' });
     setTab(t); setSub(s); setAdd(0); scrollTo(0, 0);
   };
+  goRef.current = go;
   const ready = S.getMe() && S.get('home'), joined = !S.getMe() && Y.getCode() && S.get('home');
   const Page = TABS.find(t => t[0] === tab)[3];
   return (
