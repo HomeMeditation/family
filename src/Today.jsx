@@ -8,6 +8,7 @@ import { toggleTask } from './Tasks.jsx';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
 import Assistant from './Assistant.jsx';
+import { Month } from './Calendar.jsx';
 
 export const MOODS = [null, ['Важко', Angry], ['Сумно', Frown], ['Так собі', Meh], ['Добре', Smile], ['Чудово', Laugh]];
 export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['walk', 'Прогулянка'], ['help', 'Допомога']];
@@ -90,17 +91,10 @@ const Need = ({ m }) => <>
 
 function MonthSheet({ open, onClose }) {
   const [off, setOff] = useState(0);
-  const now = new Date(), first = new Date(now.getFullYear(), now.getMonth() + off, 1);
-  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), pad = (first.getDay() + 6) % 7;
   const dot = (d, w) => { const m = S.get(moodId(d, w)); return <i className={m ? 'b' + m.level : ''} />; };
   const word = (d, w) => { const m = S.get(moodId(d, w)); return `${S.nameOf(w)}: ${m ? MOODS[m.level][0] : 'немає'}`; };
   return <Sheet open={open} title="Наш місяць" onClose={onClose}>
-    <div className="month-nav"><Btn onClick={() => setOff(off - 1)}>Раніше</Btn><b>{first.toLocaleDateString('uk', { month: 'long', year: 'numeric' })}</b><Btn disabled={off >= 0} onClick={() => setOff(off + 1)}>Пізніше</Btn></div>
-    <div className="month">
-      {['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'].map(d => <small key={d}>{d}</small>)}
-      {Array.from({ length: pad }, (_, i) => <span key={'p' + i} />)}
-      {Array.from({ length: days }, (_, i) => { const d = S.iso(new Date(first.getFullYear(), first.getMonth(), i + 1)); return <div key={d} className={d === S.iso() ? 'now' : ''} role="img" aria-label={`${i + 1}. ${word(d, 'a')}, ${word(d, 'b')}`}><span>{i + 1}</span><p>{dot(d, 'a')}{dot(d, 'b')}</p></div>; })}
-    </div>
+    <Month off={off} setOff={setOff} last={0} cell={(d, n) => <div key={d} className={d === S.iso() ? 'now' : ''} role="img" aria-label={`${n}. ${word(d, 'a')}, ${word(d, 'b')}`}><span>{n}</span><p>{dot(d, 'a')}{dot(d, 'b')}</p></div>} />
     <p className="foot">Ліва крапка: {S.nameOf('a')}. Права: {S.nameOf('b')}.</p>
     <div className="legend">{MOODS.map((m, i) => m && <span key={i}><i className={'b' + i} />{m[0]}</span>)}</div>
   </Sheet>;

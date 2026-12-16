@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { Dices } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, CheckBtn, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
+import { DateField } from './Calendar.jsx';
 import { useAdd } from './App.jsx';
 
 export function toggleTask(t) {
@@ -45,7 +46,7 @@ function Edit({ item, open, onClose }) {
   return <Sheet open={open} title={item?.id ? 'Справа' : 'Нова справа'} onClose={onClose} onSave={save} canSave={ok}>{f && <>
     <div className="list form">
       <Field label="Що зробити" value={f.title} maxLength={120} autoFocus={!item.id} onChange={e => set({ ...f, title: e.target.value })} />
-      <Field label="Коли (необовʼязково)" type="date" value={f.date} onChange={e => set({ ...f, date: e.target.value })} />
+      <DateField label="Коли (необовʼязково)" optional value={f.date} onChange={date => set({ ...f, date })} />
       <Field label="Нотатка" value={f.note} maxLength={300} onChange={e => set({ ...f, note: e.target.value })} />
     </div>
     <p className="label">Хто</p>

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, MotionConfig } from 'motion/react';
-import { Cat, CookingPot, Gift, House, ListChecks, Plus } from 'lucide-react';
+import { MotionConfig } from 'motion/react';
+import { Cat, CookingPot, Gift, House, ListChecks } from 'lucide-react';
 import * as S from './store.js';
 import * as Y from './sync.js';
 import * as T from './theme.js';
 import CatLamp from './CatLamp.jsx';
-import TabBar from './TabBar.jsx';
+import TabBar, { AddButton } from './TabBar.jsx';
 import { Btn, Field, Sheet, Toasts, toast, useStore } from './ui.jsx';
 import Today from './Today.jsx';
 import Tasks from './Tasks.jsx';
@@ -50,7 +50,7 @@ export default function App() {
         <div className="bar-fade" aria-hidden="true" />
         <div className="bar">
           <TabBar tabs={TABS} tab={tab} go={go} />
-          {ADD[tab] && <motion.button type="button" className="glass plus" aria-label={ADD[tab]} onClick={() => setAdd(n => n + 1)} whileTap={{ scale: 0.9 }}><Plus /></motion.button>}
+          <AddButton label={ADD[tab]} onClick={() => setAdd(n => n + 1)} />
         </div>
       </>}
       <Toasts />

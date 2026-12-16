@@ -4,6 +4,7 @@ import { motion, AnimatePresence, useDragControls } from 'motion/react';
 import { Check, ChevronRight, X } from 'lucide-react';
 import * as S from './store.js';
 import CatLamp from './CatLamp.jsx';
+import { useSlide } from './slide.js';
 
 export const useStore = () => useSyncExternalStore(S.subscribe, S.getVersion);
 export const spring = { type: 'spring', stiffness: 420, damping: 36 };
@@ -50,15 +51,14 @@ export const DoBtn = ({ on, text, did, kind = '', onClick }) => (
   </button>
 );
 
+// Перемикач: дотик або свайп по ньому, як на нижній панелі.
 export function Seg({ value, onChange, options, label }) {
-  const id = useId();
+  const s = useSlide({ ids: options.map(o => o[0]), value, pick: v => v !== value && onChange(v), pad: 3, max: 0.06 });
+  const none = !options.some(o => o[0] === s.lit);
   return (
-    <div className="seg" role="group" aria-label={label}>
-      {options.map(([v, t]) => (
-        <button type="button" key={v} aria-pressed={v === value} onClick={() => onChange(v)}>
-          {v === value && <motion.span layoutId={id} className="seg-on" transition={spring} />}<span>{t}</span>
-        </button>
-      ))}
+    <div className="seg" role="group" aria-label={label} {...s.bind}>
+      <div className="seg-track" aria-hidden="true" hidden={none}><motion.div className="seg-box" style={s.style}><motion.div className="seg-on" animate={{ scale: s.hover ? 0.96 : 1 }} transition={spring} /></motion.div></div>
+      {options.map(([v, t]) => <button type="button" key={v} aria-pressed={v === value} onClick={s.click(v)}><span>{t}</span></button>)}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { Camera } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
+import { DateField } from './Calendar.jsx';
 import { useAdd } from './App.jsx';
 import { shrink } from './image.js';
 
@@ -70,10 +71,10 @@ function Edit({ open, item, kind, setKind, onClose }) {
     {!item.id && <Seg label="Що записати" value={kind} onChange={setKind} options={[['weight', 'Вага'], ['care', 'Здоровʼя']]} />}
     <div className="list form">{kind === 'weight' ? <>
       <Field label="Вага, кг" inputMode="decimal" value={f.kg} onChange={on('kg')} placeholder="4,5" />
-      <Field label="Дата" type="date" value={f.date} onChange={on('date')} />
+      <DateField label="Дата" past value={f.date} onChange={date => set({ ...f, date })} />
     </> : <>
       <Field label="Що саме" value={f.title} onChange={on('title')} placeholder="Щеплення" maxLength={80} />
-      <Field label="Наступна дата" type="date" value={f.next} onChange={on('next')} />
+      <DateField label="Наступна дата" optional value={f.next} onChange={next => set({ ...f, next })} />
     </>}</div>
     {kind === 'care' && <><p className="label">Повторювати</p><Seg label="Повторювати" value={f.every} onChange={every => set({ ...f, every })} options={[['0', 'Ні'], ['1', 'Місяць'], ['3', '3 міс'], ['12', 'Рік']]} /></>}
     {item.id && <Btn kind="bad wide" onClick={() => { del(item.id); onClose(); }}>Видалити</Btn>}
