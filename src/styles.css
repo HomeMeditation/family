@@ -26,8 +26,8 @@ html[data-theme=night] {
   --shadow: 0 12px 28px -14px rgba(0,0,0,.6);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-/* Колір html видно лише там, куди екран відтягують за край: угорі це продовження неба, унизу — звичайне тло */
-html { background: var(--h1); } html.scrolled { background: var(--bg); }
+/* Колір html видно за краями сторінки: у спокої це звичайне тло (у Safari воно і під адресним рядком), а коли екран тягнуть униз — продовження неба */
+html { background: var(--bg); } html.pulled { background: var(--h1); }
 html, body { margin: 0; color: var(--text); }
 html { font: -apple-system-body; }
 html.locked { overflow: hidden; }
@@ -167,7 +167,10 @@ button.row-main:active { background: var(--fill2); }
 
 /* ---- Шторка ---- */
 .scrim { position: fixed; inset: 0; z-index: 20; background: var(--scrim); }
-.sheet { position: fixed; z-index: 21; left: 6px; right: 6px; bottom: calc(6px + var(--kb, 0px)); max-width: 600px; margin: 0 auto; max-height: calc(100dvh - var(--top) - 20px - var(--kb, 0px)); display: flex; flex-direction: column; border-radius: 38px; overflow: hidden;
+/* З клавіатурою видно й те, що нижче від закріплених елементів, тож затемнюємо саму сторінку, а не екран */
+html.locked.kb .scrim { background: none; } html.locked.kb { background: linear-gradient(var(--scrim), var(--scrim)), var(--bg); }
+html.locked.kb #root::after { content: ""; position: absolute; inset: 0; z-index: 40; background: var(--scrim); }
+.sheet { position: fixed; z-index: 21; left: 6px; right: 6px; bottom: calc(6px + var(--kb, 0px)); max-width: 600px; margin: 0 auto; max-height: calc(var(--vh, 100dvh) - var(--top) - 20px); display: flex; flex-direction: column; border-radius: 38px; overflow: hidden;
   background: var(--sheet); -webkit-backdrop-filter: blur(34px) saturate(170%); backdrop-filter: blur(34px) saturate(170%); box-shadow: inset 0 0 0 .5px var(--glass-edge), 0 -10px 60px rgba(50,30,20,.25); }
 .sheet-head { position: relative; display: flex; align-items: center; gap: 10px; padding: 18px 16px 12px; touch-action: none; }
 .sheet-head h2 { flex: 1; text-align: center; font-size: 1.05rem; font-weight: 650; }
