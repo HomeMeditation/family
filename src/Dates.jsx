@@ -10,8 +10,10 @@ import { view } from './Viewer.jsx';
 import { MOODS, moodId } from './Today.jsx';
 import CatFace from './CatFace.jsx';
 import { DayAnswers } from './Question.jsx';
+import { dateTitle, isBirthday } from '../server/prefs.js';
 import { Reminders, dayReminders, newRemind } from './Remind.jsx';
 
+const name = r => dateTitle(r, S.home());
 const years = (r, day) => { const n = S.yearsOn(r, day); return n ? S.plural(n, 'рік', 'роки', 'років') : ''; };
 // Стовпчиком: спершу скільки вже минуло, нижче скільки лишилося
 const Lines = ({ r, day }) => [S.passed(r), S.untilDay(r, day)].filter(Boolean).map(t => <span className="sub-line" key={t}>{t}</span>);
@@ -20,7 +22,7 @@ const Lines = ({ r, day }) => [S.passed(r), S.untilDay(r, day)].filter(Boolean).
 export function Soon({ onOpen }) {
   const near = S.dates().filter(x => S.daysTo(x.day) >= 0 && S.daysTo(x.day) <= 7).slice(0, 2);
   if (!near.length) return null;
-  return <div className="list soon">{near.map(({ r, day }) => <Row key={r.id} icon={<CalendarHeart />} title={r.title} sub={<Lines r={r} day={day} />} chevron onClick={onOpen} />)}</div>;
+  return <div className="list soon">{near.map(({ r, day }) => <Row key={r.id} icon={<CalendarHeart />} title={name(r)} sub={<Lines r={r} day={day} />} chevron onClick={onOpen} />)}</div>;
 }
 
 // Цього дня в минулі роки
@@ -50,10 +52,10 @@ function Body({ start }) {
   const turn = n => { setOff(n); const t = new Date(); setDay(n ? S.iso(new Date(t.getFullYear(), t.getMonth() + n, 1)) : today); };
   return <>
     <Month off={off} setOff={turn} cell={(d, n) => { const e = on(d); return <button type="button" key={d} className={'md' + (d === today ? ' now' : '') + (e.length ? ' ev' : '') + (kept.has(d) ? ' mem' : '') + (asked.has(d) ? ' qa' : '') + (bell.has(d) ? ' rm' : '')} aria-pressed={d === day} aria-current={d === today ? 'date' : undefined}
-      aria-label={[full(d), ...e.map(r => r.title), ...(kept.has(d) ? ['є спогад'] : []), ...(asked.has(d) ? ['є відповіді'] : []), ...(bell.has(d) ? ['є нагадування'] : []), ...(d <= today ? pair.map(w => word(d, w)) : [])].join(', ')} onClick={() => setDay(d)}>
+      aria-label={[full(d), ...e.map(name), ...(kept.has(d) ? ['є спогад'] : []), ...(asked.has(d) ? ['є відповіді'] : []), ...(bell.has(d) ? ['є нагадування'] : []), ...(d <= today ? pair.map(w => word(d, w)) : [])].join(', ')} onClick={() => setDay(d)}>
       <span>{n}</span><p>{d <= today && pair.map(w => <i key={w} className={mood(d, w) ? 'b' + mood(d, w).level : ''} />)}</p></button>; }} />
     <Group title={S.daysTo(day) === 0 ? 'Сьогодні' : S.fromIso(day).toLocaleDateString('uk', { day: 'numeric', month: 'long' })} action={<button type="button" className="link" onClick={() => add(day)}><Plus aria-hidden="true" />Дата</button>}>
-      {here.map(r => <Row key={r.id} icon={<CalendarHeart />} title={r.title} sub={day === today ? S.passed(r) : years(r, day) && (day > today ? 'Буде ' : 'Було ') + years(r, day)} chevron onClick={() => ed.show(r)} />)}
+      {here.map(r => <Row key={r.id} icon={<CalendarHeart />} title={name(r)} sub={day === today ? S.passed(r) : years(r, day) && (day > today ? 'Буде ' : 'Було ') + years(r, day)} chevron onClick={() => ed.show(r)} />)}
       {dayReminders(day).map(r => <Row key={r.id} icon={<Bell />} title={r.text} sub={`О ${r.time}. ${r.shared ? 'Нам обом' : 'Лише мені'}`} chevron onClick={() => re.show(r)} />)}
       {day <= today ? pair.map(w => <Row key={w} lead={<span className="mood-dot">{mood(day, w) ? <CatFace mood={mood(day, w).level} /> : <i />}</span>} title={S.nameOf(w)} sub={[mood(day, w) ? MOODS[mood(day, w).level][0] : 'Не відмічено', mood(day, w)?.note].filter(Boolean).join('. ')} />)
         : !here.length && !dayReminders(day).length && <Row title="Поки нічого" sub="Торкнись «Дата», щоб додати" />}
@@ -67,8 +69,8 @@ function Body({ start }) {
     </article>)}
     {day <= today && <Btn kind="wide" onClick={() => me.show({ date: day, text: '', pic: '' })}><ImagePlus aria-hidden="true" />{mems.length ? 'Ще один спогад' : 'Додати спогад'}</Btn>}
     <Group title="Важливі дати">
-      {all.map(({ r, day: d }) => <Row key={r.id} title={r.title} sub={<Lines r={r} day={d} />} chevron onClick={() => ed.show(r)} />)}
-      {!all.length && <Row icon={<CalendarHeart />} title="Додати першу дату" sub="Річниця, день народження, подорож" chevron onClick={() => add(day)} />}
+      {all.map(({ r, day: d }) => <Row key={r.id} title={name(r)} sub={<Lines r={r} day={d} />} chevron onClick={() => ed.show(r)} />)}
+      {!all.length && <Row icon={<CalendarHeart />} title="Додати першу дату" sub="Річниця, день народження, новосілля" chevron onClick={() => add(day)} />}
     </Group>
     <div className="legend marks"><span><b className="ev" />Важлива дата</span><span><b className="mem" />Спогад</span><span><b className="qa" />Відповіді</span><span><b className="rm" />Нагадування</span></div>
     <div className="legend">{MOODS.map((m, i) => m && <span key={i}><i className={'b' + i} />{m[0]}</span>)}</div>
@@ -80,18 +82,20 @@ function Body({ start }) {
 
 const IDEAS = ['Наша річниця', 'День народження', 'День котика'];
 function Edit({ item, open, onClose }) {
-  const [f, set] = useState(() => item && { ...item, year: item.year ? String(item.year) : '' });
-  const now = new Date().getFullYear(), y = +f?.year, bad = !!f?.year && (f.year.length === 4 ? y < 1900 || y > now : true), ok = !!f?.title.trim() && !!f.date && !(f.yearly && bad);
-  const save = () => { S.put('date', { title: f.title.trim(), date: f.date, yearly: f.yearly, year: f.yearly && y ? y : 0 }, item.id); onClose(); };
+  const [f, set] = useState(() => item && { ...item, who: item.whose ? 'other' : item.who || '', whose: item.whose || '', year: item.year ? String(item.year) : '' });
+  const born = isBirthday(f), now = new Date().getFullYear(), y = +f?.year, bad = !!f?.year && (f.year.length === 4 ? y < 1900 || y > now : true), ok = !!f?.title.trim() && !!f.date && !(f.yearly && bad);
+  const save = () => { S.put('date', { title: f.title.trim(), date: f.date, yearly: f.yearly, year: f.yearly && y ? y : 0, who: born && f.who !== 'other' ? f.who || '' : '', whose: born && f.who === 'other' ? f.whose.trim() : '' }, item.id); onClose(); };
   return <Sheet open={open} title={item?.id ? 'Важлива дата' : 'Нова дата'} onClose={onClose} onSave={save} canSave={ok}>{f && <>
     {!item.id && <Chips label="Підказки" value={f.title} options={IDEAS.map(t => [t, t])} onChange={title => set({ ...f, title })} />}
+    {born && <><p className="label">Чий</p><Chips label="Чий день народження" value={f.who} options={[...[...S.pair(), 'cat'].map(w => [w, S.nameOf(w)]), ['other', 'Інше імʼя']]} onChange={who => set({ ...f, who })} /></>}
     <div className="list form">
+      {born && f.who === 'other' && <Field label="Імʼя" value={f.whose} maxLength={40} onChange={e => set({ ...f, whose: e.target.value })} />}
       <Field label="Що за день" value={f.title} maxLength={80} onChange={e => set({ ...f, title: e.target.value })} />
       <DateField label="Коли" value={f.date} onChange={date => set({ ...f, date })} />
       <Switch label="Щороку" on={f.yearly} onChange={yearly => set({ ...f, yearly })} />
-      {f.yearly && <Field label="З якого року (необовʼязково)" value={f.year} inputMode="numeric" maxLength={4} onChange={e => set({ ...f, year: e.target.value.replace(/\D/g, '') })} />}
+      {f.yearly && <Field label={born ? 'Рік народження (необовʼязково)' : 'З якого року (необовʼязково)'} value={f.year} inputMode="numeric" maxLength={4} onChange={e => set({ ...f, year: e.target.value.replace(/\D/g, '') })} />}
     </div>
-    {f.yearly && <p className="foot" role="status">{f.year.length === 4 && bad ? `Рік має бути від 1900 до ${now}.` : 'Якщо вказати рік, застосунок рахуватиме, скільки минуло.'}</p>}
+    {f.yearly && <p className="foot" role="status">{f.year.length === 4 && bad ? `Рік має бути від 1900 до ${now}.` : born ? 'Якщо вказати рік, застосунок рахуватиме, скільки виповнюється.' : 'Якщо вказати рік, застосунок рахуватиме, скільки минуло.'}</p>}
     {item.id && <Btn kind="bad wide" onClick={() => { del(item.id); onClose(); }}>Видалити</Btn>}
   </>}</Sheet>;
 }

@@ -14,8 +14,8 @@ async function stand(prefs) {
     u = String(u);
     if (u.includes('push.apple.com')) { log.push++; return new Response('', { status: 201 }); }
     if (u.endsWith('/records/home')) return Response.json(doc({ id: 'home', a: 'А', b: 'Б', cat: 'К' }));
-    if (u.includes('/records/')) return Response.json(doc(one.r));
-    log.query++; return Response.json(db.length && JSON.stringify(JSON.parse(o.body)).includes('remind-') ? db.map(r => ({ document: doc(r) })) : [{}]);
+    if (u.includes('/records/')) return Response.json(doc(db.find(r => u.endsWith('/' + r.id)) || one.r));
+    log.query++; const hit = db.filter(r => o.body.includes(`/records/${r.type}-"`)); return Response.json(hit.length ? hit.map(r => ({ document: doc(r) })) : [{}]);
   };
   const ask = (path, b) => worker.fetch(new Request('https://w.test' + path, { method: 'POST', headers: { Origin: 'https://x.test' }, body: JSON.stringify({ code, ...b }) }), env);
   const sub = { endpoint: 'https://web.push.apple.com/abc', keys: { p256dh: b64(new Uint8Array(await crypto.subtle.exportKey('raw', phone.publicKey))), auth: b64(crypto.getRandomValues(new Uint8Array(16))) } };
@@ -25,17 +25,23 @@ async function stand(prefs) {
 const run = async fn => { const real = globalThis.fetch; try { await fn(); } finally { globalThis.fetch = real; } };
 test('розклад: надсилає хвилина в хвилину, зайвого з бази не читає', () => run(async () => {
   const s = await stand({ tasks: false, lunch: { time: '18:33' }, own: [{ id: 'q', text: 'Полити квіти', time: '10:07', days: [2] }] });
-  await s.tick('2026-12-16T08:05:00Z'); assert.deepEqual(s.log, { push: 0, query: 1 });        // звірка раз на 5 хвилин
-  await s.tick('2026-12-16T08:06:00Z'); assert.deepEqual(s.log, { push: 0, query: 1 });
-  await s.tick('2026-12-16T08:07:00Z'); assert.deepEqual(s.log, { push: 1, query: 1 });        // 10:07 у Києві, середа
+  await s.tick('2026-12-16T08:05:00Z'); assert.deepEqual(s.log, { push: 0, query: 2 });        // звірка раз на 5 хвилин, справи — раз на 6 годин
+  await s.tick('2026-12-16T08:06:00Z'); assert.deepEqual(s.log, { push: 0, query: 2 });
+  await s.tick('2026-12-16T08:07:00Z'); assert.deepEqual(s.log, { push: 1, query: 2 });        // 10:07 у Києві, середа
   await s.tick('2026-12-16T08:08:00Z'); await s.tick('2026-12-17T08:07:00Z'); assert.equal(s.log.push, 1);
-  await s.tick('2026-12-16T16:33:07Z'); assert.deepEqual(s.log, { push: 2, query: 2 });        // обід о 18:33
+  await s.tick('2026-12-16T16:33:07Z'); assert.deepEqual(s.log, { push: 2, query: 3 });        // обід о 18:33
 }));
 test('спільне нагадування: нове, змінене й видалене сервер знає одразу', () => run(async () => {
   const s = await stand({}), r = { id: 'remind-1', type: 'remind', text: 'Кіно', time: '20:33', date: '2026-12-16', days: [], on: true, upd: 1 };
   await s.tick('2026-12-16T18:30:00Z'); s.db.push(r); await s.event(r); await s.tick('2026-12-16T18:33:00Z'); assert.equal(s.log.push, 1);
   s.db[0] = { ...r, time: '20:37' }; await s.event(r); await s.tick('2026-12-16T18:36:00Z'); assert.equal(s.log.push, 1); await s.tick('2026-12-16T18:37:00Z'); assert.equal(s.log.push, 2);
   s.db[0] = { ...r, time: '20:39', del: true }; await s.event(r); await s.tick('2026-12-16T18:39:00Z'); assert.equal(s.log.push, 2);
+}));
+test('справа з часом: за 2 години, якщо її не зробили й не перенесли', () => run(async () => {
+  const day = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10), s = await stand({}), at = t => s.tick(new Date(Date.parse(`${day}T${t}:00Z`)).toISOString()), off = new Date(`${day}T12:00:00Z`).toLocaleString('en', { timeZone: 'Europe/Kyiv', hour: '2-digit', hourCycle: 'h23' }) - 12;
+  const t = { id: 'task-1', type: 'task', title: 'Кіно', who: 'both', date: day, time: `${18 + off}:33`, upd: 1 }, before = s.log.push;
+  s.db.push(t); await s.event(t); await at('16:32'); assert.equal(s.log.push, before); await at('16:33'); assert.equal(s.log.push, before + 1); await at('16:34'); assert.equal(s.log.push, before + 1);
+  s.db[0] = { ...t, time: `${18 + off}:44` }; await s.event(s.db[0]); s.db[0] = { ...s.db[0], done: true }; await at('16:44'); assert.equal(s.log.push, before + 1);
 }));
 test('список телефонів: новий додається одразу, видалений не заважає', () => run(async () => {
   const s = await stand({ dinner: { time: '20:33' } }), key = [...s.kv.keys()].find(x => x.startsWith('sub:'));

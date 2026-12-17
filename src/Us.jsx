@@ -1,24 +1,24 @@
 import { useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Clapperboard, Footprints, Gamepad2, HeartHandshake, Origami, Palette, Plus, Star, Tv } from 'lucide-react';
+import { Clapperboard, Gamepad2, HeartHandshake, Origami, Palette, Plus, Star, Tv } from 'lucide-react';
 import * as S from './store.js';
 import * as U from './us.js';
 import { Btn, Chips, DoBtn, Field, Sheet, spring } from './ui.jsx';
 import CatLamp from './CatLamp.jsx';
 
-const ICON = { film: Clapperboard, series: Tv, anime: Origami, dorama: HeartHandshake, game: Gamepad2, draw: Palette, walk: Footprints };
+const ICON = { cinema: Clapperboard, film: Clapperboard, series: Tv, anime: Origami, dorama: HeartHandshake, game: Gamepad2, draw: Palette };
 export const CatIcon = ({ cat }) => { const I = ICON[cat] || Star; return <I aria-hidden="true" />; };
 
-// Однакова сітка в «плюсі» та в рекомендаціях. add — з кнопкою «Додати своє»
-export function CatGrid({ value, onChange, add }) {
-  const own = U.ownCats(), extra = value && !ICON[value] && !own.includes(value) ? [value] : [], [typing, setTyping] = useState(false), [name, setName] = useState('');
+// Однакова сітка в «плюсі» та в рекомендаціях. add — коротший набір із кнопкою «Додати»
+export function CatGrid({ value: cat, onChange, add }) {
+  const value = add ? U.groupOf(cat) : cat, base = (add ? U.GROUPS : U.CATS).map(c => c[0]), own = U.ownCats(), extra = value && !base.includes(value) && !own.includes(value) ? [value] : [], [typing, setTyping] = useState(false), [name, setName] = useState('');
   const pick = c => { setTyping(false); onChange(c === value ? '' : c); };
   return <>
     <div className="cat-grid" role="group" aria-label="Категорія">
-      {[...U.CATS.map(c => c[0]), ...own, ...extra].map(c => <button type="button" key={c} aria-pressed={!typing && c === value} onClick={() => pick(c)}><CatIcon cat={c} /><span>{U.catName(c)}</span></button>)}
-      {add && <button type="button" className="add" aria-pressed={typing} onClick={() => { setTyping(!typing); setName(''); onChange(''); }}><Plus aria-hidden="true" /><span>Додати своє</span></button>}
+      {[...base, ...own, ...extra].map(c => <button type="button" key={c} aria-pressed={!typing && c === value} onClick={() => pick(c)}><CatIcon cat={c} /><span>{U.catName(c)}</span></button>)}
+      {add && <button type="button" className="add" aria-pressed={typing} onClick={() => { setTyping(!typing); setName(''); onChange(''); }}><Plus aria-hidden="true" /><span>Додати</span></button>}
     </div>
-    {typing && <div className="list form own-cat"><Field label="Назва своєї категорії" autoFocus value={name} maxLength={24} placeholder="Настолки, поїздка, спорт" onChange={e => { setName(e.target.value); onChange(U.toCat(e.target.value)); }} /></div>}
+    {typing && <div className="list form own-cat"><Field label="Назва своєї категорії" autoFocus value={name} maxLength={24} placeholder="Настолки, кулінарія, музика" onChange={e => { setName(e.target.value); onChange(U.toCat(e.target.value)); }} /></div>}
   </>;
 }
 

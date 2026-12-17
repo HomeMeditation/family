@@ -13,7 +13,7 @@ export default function Wishes({ add }) {
   const open = items.filter(w => !w.got), got = items.filter(w => w.got);
   const row = w => <Row key={w.id} title={w.title} done={w.got} chevron onClick={() => setEdit(w)} icon={w.dream ? <Heart className="dream" /> : null}
     sub={[w.price, S.canSeeReserve(w, me) && w.reserved && 'Ти готуєш це в подарунок', w.note].filter(Boolean).join(' · ')} />;
-  const empty = { [me]: ['Чого тобі хочеться?', 'Речі, враження, дрібниці. Друга половинка побачить і матиме підказку.'], [you]: [`${S.nameOf(you)} ще мріє`, 'Почуєш бажання в розмові, додай його сюди плюсом.'], both: ['Мрії на двох', 'Диван, подорож, нова лампа. Усе, що хочеться разом.'] }[who];
+  const empty = { [me]: ['Чого тобі хочеться?', 'Речі, враження, дрібниці. Друга половинка побачить і матиме підказку.'], [you]: [`${S.nameOf(you)} ще мріє`, 'Почуєш бажання в розмові, додай його сюди плюсом.'], both: ['Мрії на двох', 'Диван, проєктор, нова лампа. Усе, що хочеться разом.'] }[who];
   return <>
     <header className="top"><h1>Бажання</h1></header>
     <Seg label="Чиї бажання" value={who} onChange={setWho} options={[[me, 'Мої'], [you, S.nameOf(you)], ['both', 'Спільні']]} />

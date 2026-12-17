@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encrypt, vapid, b64, unb64, goodEndpoint } from '../server/webpush.js';
-import { eventMessages, reminders, due, local } from '../server/messages.js';
+import { eventMessages, reminders, due, local, soon } from '../server/messages.js';
 import { clean, onDay, remind, slot } from '../server/prefs.js';
 
 test('шифрування збігається з прикладом RFC 8291', async () => {
@@ -44,6 +44,17 @@ test('розклад: справи, здоровʼя, їжа', () => {
   assert.deepEqual(['07:30', '17:00', '23:00'].map(t => run([], at(t))[0].body), ['Час снідати', 'Час обідати', 'Час вечеряти']);
   assert.deepEqual(run([{ type: 'feed', at: now - 36e5 }], at('07:30')), []); assert.equal(run([{ type: 'feed', at: now - 3 * 36e5 }], at('07:30')).length, 1); assert.equal(run([{ type: 'feed', at: now, del: true }], at('07:30')).length, 1);
   assert.equal(local(Date.parse('2026-07-01T06:00:00Z'), tz).time, '09:00'); assert.equal(local(Date.parse('2026-12-16T07:00:00Z'), tz).time, '09:00');
+});
+test('чий день народження і о котрій справа', () => {
+  const b = { type: 'date', title: 'День народження', date: '2026-12-17', yearly: true, year: 2000 }, title = r => run([r], at('09:00'))[0].title;
+  assert.equal(title({ ...b, who: 'b' }), 'День народження: Тест Б'); assert.equal(title({ ...b, whose: 'Мама' }), 'День народження: Мама'); assert.equal(title(b), 'День народження'); assert.equal(title({ ...b, title: 'Річниця', who: 'b' }), 'Річниця');
+  const t = { type: 'task', who: 'both', date: '2026-12-16' };
+  assert.equal(run([{ ...t, title: 'Прибрати' }, { ...t, title: 'Кіно', time: '20:30' }, { ...t, title: 'Кава', time: '10:00' }], at('09:00'))[0].body, 'Кава о 10:00, Кіно о 20:30, Прибрати');
+});
+test('за 2 години до події: кому, коли, без повторів', () => {
+  const t = { id: 'task-1', type: 'task', title: 'Кіно', who: 'both', date: '2026-12-16', time: '20:30' }, n = (x, time, p = P, date) => soon([{ ...t, ...x }], 'a', at(time, date), p).length;
+  assert.equal(soon([t], 'a', at('18:30'), P)[0].body, 'Через 2 години, о 20:30'); assert.equal(n({}, '18:31'), 0); assert.equal(n({ who: 'b' }, '18:30'), 0); assert.equal(n({ done: true }, '18:30'), 0); assert.equal(n({}, '18:30', clean({ soon: false })), 0);
+  assert.equal(n({ date: '2026-12-17', time: '00:30' }, '22:30'), 1); assert.equal(n({ time: '11:00' }, '09:00'), 0); assert.equal(n({ time: '11:00' }, '09:00', clean({ tasks: false })), 1); assert.equal(n({ time: '' }, '18:30'), 0);
 });
 test('свій час, слова й вимкнене', () => {
   const p = clean({ lunch: { time: '18:33', text: ' Час   їсти ' }, tasks: { on: false }, care: { ahead: [7] } });

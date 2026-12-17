@@ -1,6 +1,6 @@
 // Cloudflare Worker «family-push»: сповіщення й помічник для «Мурмяу».
 // Зберігає лише підписки телефонів (KV). Записи читає з Firebase тоді, коли треба скласти повідомлення.
-import { eventMessages, reminders, due, local, MEAL_GAP } from './messages.js';
+import { eventMessages, reminders, due, local, soon, timed, MEAL_GAP } from './messages.js';
 import { MEALS, clean } from './prefs.js';
 import { send, goodEndpoint } from './webpush.js';
 import { ask } from './ai.js';
@@ -60,6 +60,14 @@ async function reminds(env, code, check) {
   if (!same(was, now)) await env.KV.put(key, JSON.stringify(now));
   return now;
 }
+// Справи з часом, які ще попереду. Справ буває багато, тож усі читаємо лише після змін і раз на 6 годин.
+async function plans(env, code, check) {
+  const key = 'plans:' + code, was = await env.KV.get(key, 'json');
+  if (was && !check) return was;
+  const from = new Date(Date.now() - 864e5).toISOString().slice(0, 10), now = (await range(env, code, 'task-', 'task.')).filter(t => timed(t, from)).map(({ id, type, title, who, date, time }) => ({ id, type, title, who, date, time }));
+  if (!same(was, now)) await env.KV.put(key, JSON.stringify(now));
+  return now;
+}
 async function push(env, s, { title, body, tab, kind, tag = kind }) {
   const r = await send(s.sub, { title, body, tab, tag }, env);
   if (r.status === 404 || r.status === 410) await env.KV.delete(s.key);   // застосунок видалили або сповіщення вимкнули
@@ -77,6 +85,7 @@ async function handle(path, b, env) {
     const to = await subs(env, `sub:${b.code}:`);
     if (!to.length) return [200, 'nobody'];
     if (b.id.startsWith('remind-')) { await reminds(env, b.code, true); return [200, 'ok']; }
+    if (b.id.startsWith('task-')) { await plans(env, b.code, true); return [200, 'ok']; }
     const [r, home] = await Promise.all([record(env, b.code, b.id), record(env, b.code, 'home')]);
     // Для кожного телефона свій час і свої слова, але кожна подія йде людині лише раз
     const plan = to.flatMap(s => eventMessages(r, home, s.who, s.tz).map(m => ({ s, m, seen: `sent:${b.code}:${m.key}` })));
@@ -117,7 +126,7 @@ export default {
     catch (e) { console.log(String(e)); return new Response('error', { status: 500, headers }); }
   },
   async scheduled(event, env) {
-    const now = event.scheduledTime, byCode = {}, check = new Date(now).getUTCMinutes() % 5 === 0;
+    const now = event.scheduledTime, byCode = {}, minute = new Date(now).getUTCMinutes(), check = minute % 5 === 0;
     for (const s of await phones(env, check)) { const t = local(now, s.tz); (byCode[s.code] ||= []).push({ ...s, t, kinds: due(s.prefs, t) }); }
     for (const [code, list] of Object.entries(byCode)) try {
       // Решту бази читаємо лише тоді, коли вона комусь зараз потрібна
@@ -125,6 +134,10 @@ export default {
       const [home, ...parts] = await Promise.all([need.size ? record(env, code, 'home') : {}, reminds(env, code, check), get(['tasks'], 'task-', 'task.'), get(['care'], 'care-', 'care.'), get(['dates'], 'date-', 'date.'), get(MEALS, 'feed-' + (now - MEAL_GAP).toString(36), 'feed.')]);
       if (!home) continue;
       for (const s of list) for (const m of reminders(parts.flat(), home, s.who, s.t, s.tz, s.prefs, now)) await push(env, s, m).catch(e => console.log(String(e)));
+      const ahead = await plans(env, code, minute === 0 && new Date(now).getUTCHours() % 6 === 0);
+      for (const s of list) for (const m of soon(ahead, s.who, s.t, s.prefs)) {
+        if (soon([await record(env, code, m.tag)], s.who, s.t, s.prefs).length) await push(env, s, m).catch(e => console.log(String(e)));      // чи не зробили й не перенесли щойно
+      }
     } catch (e) { console.log(String(e)); }
   },
 };

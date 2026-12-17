@@ -6,39 +6,47 @@ import * as M from './meals.js';
 import { SURE, rank, words } from './search.js';
 import { Btn, CheckBtn, Chips, DoBtn, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
 import { useAdd } from './App.jsx';
+import { HistoryButton, HistorySheet } from './History.jsx';
 
 export default function Food({ sub, add }) {
-  const [seg, setSeg] = useState(sub || 'shop');
+  const [seg, setSeg] = useState(sub || 'shop'), [past, setPast] = useState(false), [view, setView] = useState(null);
   const ed = useEditor(), setEdit = ed.show;
   const input = useRef(null);
   useAdd(add, () => seg === 'shop' ? input.current?.focus() : setEdit({ title: '', ing: [], steps: '', link: '' }));
+  const parts = <Seg label="Розділ їжі" value={seg} onChange={setSeg} options={[['shop', 'Покупки'], ['recipes', 'Рецепти']]} />;
   return <>
-    <header className="top"><h1>Їжа</h1></header>
-    <Seg label="Розділ їжі" value={seg} onChange={setSeg} options={[['shop', 'Покупки'], ['recipes', 'Рецепти']]} />
-    {seg === 'shop' ? <Shop input={input} /> : <Recipes ed={ed} setEdit={setEdit} />}
+    <header className="top"><h1>Їжа</h1><HistoryButton onClick={() => setPast(true)} /></header>
+    {parts}
+    {seg === 'shop' ? <Shop input={input} /> : <Recipes ed={ed} setEdit={setEdit} view={view} setView={setView} />}
+    <HistorySheet open={past} onClose={() => setPast(false)} head={parts} part={seg} {...(seg === 'shop'
+      ? { items: S.list('shop').filter(x => x.done), at: S.doneAt, empty: 'Відмічай куплене, і воно збережеться тут.', row: x => <Row key={x.id} title={x.title} right={<Again title={x.title} />} /> }
+      : { items: S.list('cooked'), at: c => c.at, empty: 'Відкрий рецепт і натисни «Приготовано», страва збережеться тут.', row: c => { const r = S.get(c.recipe); return <Row key={c.id} title={r?.title || c.title} icon={r?.img ? <img src={r.img + '/small'} alt="" /> : null} chevron={!!r} onClick={r ? () => { setPast(false); setView(r); } : undefined} />; } })} />
   </>;
 }
 
+// Купити те саме ще раз
+const Again = ({ title }) => { const on = S.inShop([title]); return <button type="button" className="link quiet" aria-label={on ? `${title}: вже у списку` : `Знову у список: ${title}`} disabled={on} onClick={() => S.addShop([title])}>{on ? 'У списку' : 'Знову'}</button>; };
+
 function Shop({ input }) {
   const [t, setT] = useState('');
-  const all = S.list('shop'), open = all.filter(x => !x.done), done = all.filter(x => x.done);
+  const all = S.list('shop'), open = all.filter(x => !x.done), done = all.filter(S.justDone);
   const submit = e => { e.preventDefault(); if (!t.trim()) return; if (!S.addShop(t.split(','))) toast('Це вже є у списку'); setT(''); };
-  const clear = (what, text) => { const ids = what.map(x => x.id); ids.forEach(S.remove); toast(text, () => ids.forEach(i => S.patch(i, {}))); };
-  const row = x => <Row key={x.id} title={x.title} done={x.done} lead={<CheckBtn on={x.done} label={x.title} onClick={() => S.patch(x.id, { done: !x.done })} />}
-    right={<button type="button" className="link quiet" aria-label={`Видалити: ${x.title}`} onClick={() => del(x.id)}>Прибрати</button>} />;
+  // Куплене лише сходить зі списку й лишається в історії, некуплене видаляється
+  const clear = (what, text) => { what.forEach(x => (x.done ? S.patch(x.id, { off: true }) : S.remove(x.id))); toast(text, () => what.forEach(x => S.patch(x.id, { off: false }))); };
+  const row = x => <Row key={x.id} title={x.title} done={x.done} lead={<CheckBtn on={x.done} label={x.title} onClick={() => S.patch(x.id, { done: !x.done, doneAt: Date.now(), off: false })} />}
+    right={<button type="button" className="link quiet" aria-label={`Видалити: ${x.title}`} onClick={() => (x.done ? clear([x], 'Прибрано') : del(x.id))}>Прибрати</button>} />;
   return <>
     <form className="quick" onSubmit={submit}><input ref={input} value={t} onChange={e => setT(e.target.value)} placeholder="Молоко, хліб, яблука" aria-label="Що купити, через кому" enterKeyHint="done" maxLength={300} /><button className="btn main" disabled={!t.trim()}>Додати</button></form>
-    {open.length ? <Group title="Треба купити" action={<button type="button" className="link" onClick={() => clear(all, 'Список очищено')}>Очистити все</button>}><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></Group> : <Empty title="Нічого не треба" text="Продукти можна додати й прямо з рецепта." />}
-    {done.length > 0 && <Group title="Куплено" action={<button type="button" className="link" onClick={() => clear(done, 'Куплене прибрано')}>Прибрати куплене</button>}><AnimatePresence initial={false}>{done.map(row)}</AnimatePresence></Group>}
+    {open.length ? <Group title="Треба купити" action={<button type="button" className="link" onClick={() => clear([...open, ...done], 'Список очищено')}>Очистити все</button>}><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></Group> : <Empty title="Нічого не треба" text="Продукти можна додати й прямо з рецепта." />}
+    {done.length > 0 && <Group title="Куплено сьогодні" action={<button type="button" className="link" onClick={() => clear(done, 'Куплене прибрано')}>Прибрати куплене</button>}><AnimatePresence initial={false}>{done.map(row)}</AnimatePresence></Group>}
   </>;
 }
 
 const Waiting = ({ children }) => <p className="state" role="status">{children}<span className="dots" aria-hidden="true"><i /><i /><i /></span></p>;
 
-function Recipes({ ed, setEdit }) {
+function Recipes({ ed, setEdit, view, setView }) {
   const [q, setQ] = useState(''), [cat, setCat] = useState('');
   const [res, setRes] = useState(null);      // null — наші рецепти; { list, said, wait, none, err, cat }
-  const [view, setView] = useState(null);
   const run = useRef(0);
   const mine = S.list('recipe'), text = q.trim();
   // Одразу шукаємо на телефоні. Якщо нічого схожого, а людина перестала писати, питаємо котика, що вона мала на увазі.
@@ -104,7 +112,10 @@ function View({ r, onClose, onEdit, onSaved }) {
       else { const { title, ing, steps } = x; S.patch(x.id, t); onSaved(S.get(x.id)); toast('Перекладено', () => { S.patch(x.id, { title, ing, steps, en: true }); }); }
     } catch (e) { toast(e.message); } finally { setBusy(false); }
   };
-  const names = x?.ing?.map(i => i.name) || [];
+  const names = x?.ing?.map(i => i.name) || [], today = !!x?.id && S.list('cooked').some(c => c.recipe === x.id && S.iso(new Date(c.at)) === S.iso());
+  const keepIt = () => { const { load, say, why, ...r } = x, id = S.put('recipe', r); onSaved(S.get(id)); return id; };
+  // Страва зʼявляється в історії. Незбережений рецепт зберігаємо, щоб звідти його можна було відкрити знову
+  const cooked = () => { const fresh = !x.id, id = x.id || keepIt(), c = S.put('cooked', { recipe: id, title: x.title }); toast(fresh ? 'Смачного! Рецепт збережено' : 'Смачного!', () => S.remove(c)); };
   return <Sheet open={!!r} title="Рецепт" onClose={onClose}>{x && <>
     {x.img && <img className="hero" src={x.img} alt="" />}
     <h3 className="r-title">{x.title}</h3>
@@ -112,13 +123,14 @@ function View({ r, onClose, onEdit, onSaved }) {
     {x.load ? <Waiting>{x.say}</Waiting> : <>
       <div className="two">
         {x.ing.length > 0 && <DoBtn kind="main" text="У покупки" did="У списку" on={S.inShop(names)} onClick={() => S.addShop(names)} />}
-        {x.id ? <Btn onClick={() => onEdit(x)}>Змінити</Btn> : <Btn onClick={() => { const { load, say, why, ...r } = x, id = S.put('recipe', r); onSaved(S.get(id)); toast('Збережено в наші рецепти'); }}>Зберегти собі</Btn>}
+        {x.id ? <Btn onClick={() => onEdit(x)}>Змінити</Btn> : <Btn onClick={() => { keepIt(); toast('Збережено в наші рецепти'); }}>Зберегти собі</Btn>}
         {x.id && <Btn kind="icon" aria-label="Видалити рецепт" onClick={() => { onClose(); del(x.id, 'Рецепт видалено'); }}><Trash2 aria-hidden="true" /></Btn>}
       </div>
       {x.ing.length > 0 && <Group title="Продукти">{x.ing.map((i, n) => <div className="row" key={n}><div className="row-main"><span className="row-text"><span className="row-title">{i.name}</span></span><span className="row-right">{i.amount}</span></div></div>)}</Group>}
       {x.steps && <section className="group"><div className="group-head"><h2>Як готувати</h2>
         {x.en && x.src && <button type="button" className="link" disabled={busy} onClick={translate}>{busy ? 'Перекладаю…' : 'Перекласти'}</button>}</div>
         <div className="steps" lang={x.en ? 'en' : undefined}>{x.steps.split(/\n+/).filter(s => s.trim()).map((s, i) => <p key={i}>{s}</p>)}</div></section>}
+      <div className="cooked"><DoBtn text="Приготовано" did="Приготовано сьогодні" kind="main" on={today} onClick={cooked} /></div>
       {x.cat && <p className="foot">Рецепт склав котик (Gemini), тож звіряй дрібниці на смак і готовність.</p>}
       {link && <a className="btn wide" href={link} target="_blank" rel="noreferrer">Відкрити джерело</a>}
     </>}

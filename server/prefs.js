@@ -4,11 +4,14 @@ export const DEFAULTS = {
   breakfast: { on: true, time: '07:30', text: 'Час снідати' }, lunch: { on: true, time: '17:00', text: 'Час обідати' }, dinner: { on: true, time: '23:00', text: 'Час вечеряти' },
   feed: { on: true }, care: { on: true, time: '09:00', ahead: [0, 1, 3] },
   level: { on: true }, mood: { on: true }, wish: { on: true },      // обрано настрій, щось потрібно, нове бажання
-  tasks: { on: true, time: '09:00', text: 'На сьогодні' }, dates: { on: true, time: '09:00', ahead: [0, 1, 7] },
+  tasks: { on: true, time: '09:00', text: 'На сьогодні' }, dates: { on: true, time: '09:00', ahead: [0, 1, 7] }, soon: { on: true },      // soon — за 2 години до справи з часом
 };
 export const AHEAD = [0, 1, 3, 7], OWN_MAX = 10, TEXT_MAX = 100;
 
 const text = x => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX) : '');
+// Чий день народження: who — хтось із сімʼї (a, b, cat), whose — імʼя іншої людини
+export const isBirthday = r => /народж/i.test(r?.title || '');
+export function dateTitle(r, home) { const n = isBirthday(r) && (home?.[r.who] || r.whose); return n ? `${r.title}: ${n}` : r.title; }
 // Справжній час «20:33» або порожньо
 export const slot = t => (/^([01]\d|2[0-3]):[0-5]\d$/.test(t || '') ? t : '');
 const pick = (x, all) => all.filter(n => Array.isArray(x) && x.includes(n));

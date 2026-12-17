@@ -19,6 +19,12 @@ test('покупки не дублюються', () => {
   assert.equal(S.addShop(['Молоко', 'молоко ', '', 'Хліб']), 2);
   assert.equal(S.addShop(['Хліб']), 0);
 });
+test('історія: за днями, новіші спершу; сьогоднішнє ще у списку', () => {
+  const at = (n, h) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 0, 0, 0); return +d; }, x = [{ t: 1, at: at(-1, 8) }, { t: 2, at: at(0, 1) }, { t: 3, at: at(-1, 20) }];
+  assert.deepEqual(S.byDay(x, i => i.at).map(([d, l]) => [S.daysTo(d), l.map(i => i.t)]), [[0, [2]], [-1, [3, 1]]]);
+  assert.ok(S.justDone({ done: true, doneAt: at(0, 1) })); assert.ok(!S.justDone({ done: true, doneAt: at(-1, 8) })); assert.ok(!S.justDone({ done: true, doneAt: at(0, 1), off: true })); assert.ok(!S.justDone({ done: false, doneAt: at(0, 1) }));
+  S.addShop(['Сир']); const id = S.list('shop').find(i => i.title === 'Сир').id; S.patch(id, { done: true, doneAt: Date.now() }); assert.equal(S.addShop(['Сир']), 1);
+});
 test('місяці: 31 січня + 1 = кінець лютого', () => {
   assert.equal(S.addMonths('2027-01-31', 1), '2027-02-28');
   assert.equal(S.addMonths('2026-12-16', 3), '2027-03-16');

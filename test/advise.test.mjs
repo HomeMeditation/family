@@ -35,4 +35,6 @@ test('категорії: своя не дублює наявну, порада 
   U.keep({ title: 'Клаус', orig: 'Klaus', year: 2019, cat: 'film' }); U.keep({ title: 'клаус', cat: 'film' }, true);
   const k = U.ideas().filter(t => /клаус/i.test(t.title)); assert.equal(k.length, 1); assert.equal(k[0].date, S.iso()); assert.equal(k[0].note, 'Klaus, 2019');
   assert.deepEqual(U.request('film', '').list, ['Клаус']); assert.deepEqual(U.request('', '').skip, ['Клаус']);
+  S.put('task', { title: 'Дюна', kind: 'us', cat: U.toCat('кіновечір') });
+  assert.equal(U.groupOf('anime'), 'cinema'); assert.equal(U.groupOf('game'), 'game'); assert.deepEqual(U.request('film', '').list.sort(), ['Дюна', 'Клаус']); assert.deepEqual(U.request('game', '').list, []); assert.deepEqual(U.ownCats(), ['Настолки']);
 });

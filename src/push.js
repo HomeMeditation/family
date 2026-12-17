@@ -48,7 +48,7 @@ export async function test() { try { return (await post('/test', { endpoint: (aw
 
 // Викликає sync.js, коли запис уже в базі. Що саме писати й кому, вирішує сервер.
 export function announce(r) {
-  if (r.type !== 'remind' && (r.del || !['feed', 'mood', 'wish'].includes(r.type))) return;      // про нагадування сервер має знати і зміни, і видалення
+  if (r.type !== 'remind' && !(r.type === 'task' && 'time' in r) && (r.del || !['feed', 'mood', 'wish'].includes(r.type))) return;      // про нагадування і справи з часом сервер має знати і зміни, і видалення
   post('/event', { id: r.id }).catch(() => {});
 }
 // Адреса підписки з часом змінюється, тож оновлюємо її при запуску і коли змінився власник телефона.

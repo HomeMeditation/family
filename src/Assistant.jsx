@@ -8,8 +8,6 @@ import { view } from './Viewer.jsx';
 import CatLamp from './CatLamp.jsx';
 import { Btn, DoBtn, Sheet, toast } from './ui.jsx';
 
-const IDEAS = ['Придумай просту вечерю з курки й гречки', 'Як вивести пляму з дивана?', 'Намалюй затишну вітальню в пастельних тонах', 'Куди піти вдвох у вихідні?'];
-
 // Простий набір розмітки: заголовки, списки, жирний текст
 const bold = t => t.split(/\*\*(.+?)\*\*/g).map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x));
 const Text = ({ t }) => t.split('\n').filter(l => l.trim()).map((l, i) => {
@@ -107,8 +105,6 @@ export default function Assistant({ open, onClose }) {
       {index.length > 0 && !V.kept() && <p className="foot">Збережи особистий ключ: «Налаштування» → «Розмови з котиком». Без нього розмови не повернути на новий телефон.</p>}</>
       : !list.length ? <div className="hello"><CatLamp className="small" /><b>Чим допомогти?</b><p>Рецепти, дім, ідеї, поради. Можна додати фото або попросити малюнок.</p>
       {!S.formOf(S.getMe()) && <div className="recent"><h3>Як до тебе звертатися?</h3><div className="two"><Btn onClick={() => S.setForm('m')}>Він</Btn><Btn onClick={() => S.setForm('f')}>Вона</Btn></div></div>}
-      {index.length > 0 && <div className="recent"><h3>Продовжити</h3><div className="list">{index.slice(0, 2).map(c => <ChatRow key={c.id} c={c} onOpen={pick} />)}</div></div>}
-      {IDEAS.map(x => <Btn key={x} kind="wide soft" onClick={() => send(x)}>{x}</Btn>)}
       <small>Запитання й фото йдуть до Gemini від Google, тож не пиши тут паролів і даних карток. Тексти розмов зберігаються у хмарі зашифрованими, зображення — лише на цьому телефоні.</small></div>
       : <div className="chat" onPointerDown={hold} onWheel={hold}>
         <button type="button" className="link" onClick={fresh}>Нова розмова</button>

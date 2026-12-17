@@ -95,6 +95,10 @@ export function dateLabel(s) {
   return d.toLocaleDateString('uk', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 }
 
+// День і, якщо вказано, час справи. Спершу ті, що раніше; без дати й без часу — в кінці
+export const taskWhen = t => (t.date ? dateLabel(t.date) + (t.time ? ` о ${t.time}` : '') : '');
+export const byWhen = (a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '99').localeCompare(b.time || '99') || b.at - a.at;
+
 // ---------- Важливі дати ----------
 // { title, date, yearly, year }: щорічна дата повторюється того самого дня й місяця; year — з якого року рахувати
 const inYear = (r, y) => { const [, m, d] = r.date.split('-').map(Number); return iso(new Date(y, m - 1, Math.min(d, new Date(y, m, 0).getDate()))); };
@@ -125,6 +129,18 @@ export const inDays = s => { const n = daysTo(s); return n < 2 ? dateLabel(s) : 
 export const memories = day => list('memory').filter(m => m.date === day).sort((a, b) => a.at - b.at);
 // Те, що було цього дня в попередні роки, новіше спершу
 export const yearsAgo = (day = iso()) => list('memory').filter(m => m.date.slice(4) === day.slice(4) && m.date < day).sort((a, b) => b.date.localeCompare(a.date));
+
+// ---------- Історія ----------
+// Розкладає записи за днями: [['2026-12-17', [...]], ...], новіші спершу
+export function byDay(items, at) {
+  const days = new Map();
+  for (const x of [...items].sort((a, b) => at(b) - at(a))) { const d = iso(new Date(at(x))); days.has(d) ? days.get(d).push(x) : days.set(d, [x]); }
+  return [...days];
+}
+// Коли зроблено чи куплено; у записів перших версій цього поля немає
+export const doneAt = x => x.doneAt || x.upd;
+// Виконане сьогодні ще видно у списку, давніше — лише в історії. off — прибране зі списку раніше
+export const justDone = x => x.done && !x.off && iso(new Date(doneAt(x))) === iso();
 
 // ---------- Покупки ----------
 // Не додає вдруге те, що вже чекає у списку.

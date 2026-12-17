@@ -1,7 +1,7 @@
 // Що саме писати у сповіщеннях. Чиста логіка без мережі, щоб її можна було перевірити тестами.
-import { MEALS, onDay, remind } from './prefs.js';
+import { MEALS, dateTitle, onDay, remind, slot } from './prefs.js';
 
-const NEEDS = { hug: 'Хоче обіймів', quiet: 'Хоче трохи тиші', talk: 'Хоче поговорити', food: 'Хоче чогось смачного', walk: 'Хоче прогулятися', help: 'Просить допомоги' };
+const NEEDS = { hug: 'Хоче обіймів', quiet: 'Хоче трохи тиші', talk: 'Хоче поговорити', food: 'Хоче чогось смачного', help: 'Просить допомоги' };
 
 export function local(now, tz) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, x.value]));
@@ -42,8 +42,8 @@ export const due = (prefs, { time }) => [...MEALS, 'tasks', 'care', 'dates'].fil
 export function reminders(records, home, who, { date, time }, tz, prefs, now = Date.now()) {
   const live = records.filter(r => r && !r.del), out = [], kinds = due(prefs, { time }), has = k => kinds.includes(k);
   if (has('tasks')) {
-    const tasks = live.filter(r => r.type === 'task' && !r.done && r.date && (r.kind === 'us' ? r.date === date : r.date <= date) && (r.who === 'both' || r.who === who)).sort((a, b) => b.date.localeCompare(a.date));
-    if (tasks.length) out.push({ kind: 'tasks', title: prefs.tasks.text, body: join(tasks.map(t => t.title)), tab: 'today' });
+    const tasks = live.filter(r => r.type === 'task' && !r.done && r.date && (r.kind === 'us' ? r.date === date : r.date <= date) && (r.who === 'both' || r.who === who)).sort((a, b) => b.date.localeCompare(a.date) || (a.time || '99').localeCompare(b.time || '99'));
+    if (tasks.length) out.push({ kind: 'tasks', title: prefs.tasks.text, body: join(tasks.map(t => t.title + (t.time && t.date === date ? ` о ${t.time}` : ''))), tab: 'today' });
   }
   if (has('care')) for (const c of live.filter(r => r.type === 'care' && r.next)) {
     const n = days(date, c.next);
@@ -52,7 +52,7 @@ export function reminders(records, home, who, { date, time }, tz, prefs, now = D
   if (has('dates')) for (const r of live.filter(r => r.type === 'date' && r.date)) for (const n of prefs.dates.ahead) {
     const day = plus(date, n); if (!isOn(r, day)) continue;
     const y = r.yearly ? +day.slice(0, 4) - (r.year || +r.date.slice(0, 4)) : 0, w = when(n);
-    out.push({ kind: 'dates', tag: r.id, title: r.title, body: w[0].toUpperCase() + w.slice(1) + (y > 0 ? `, ${plural(y, 'рік', 'роки', 'років')}` : ''), tab: 'today' });
+    out.push({ kind: 'dates', tag: r.id, title: dateTitle(r, home), body: w[0].toUpperCase() + w.slice(1) + (y > 0 ? `, ${plural(y, 'рік', 'роки', 'років')}` : ''), tab: 'today' });
   }
   // Якщо кота щойно погодували, про їжу не нагадуємо
   const fed = live.some(r => r.type === 'feed' && now - r.at < MEAL_GAP);
@@ -60,5 +60,14 @@ export function reminders(records, home, who, { date, time }, tz, prefs, now = D
   const shared = live.filter(r => r.type === 'remind').map(remind).filter(Boolean);
   for (const r of [...shared, ...prefs.own]) if (r.on && r.time === time && onDay(r, date)) out.push({ kind: 'remind', tag: r.id, title: 'Нагадування', body: r.text, tab: 'today' });
   return out;
+}
+// Справа з часом: нагадуємо за 2 години. Якщо о цій самій хвилині йде ранковий список, справа вже є в ньому.
+export const SOON = 2;
+export const timed = (t, from = '') => !!t && !t.del && !t.done && t.type === 'task' && !!slot(t.time) && t.date >= from;
+export function soon(tasks, who, t, prefs) {
+  if (!prefs.soon.on) return [];
+  const at = new Date(Date.parse(`${t.date}T${t.time}Z`) + SOON * 36e5).toISOString().slice(0, 16);
+  return tasks.filter(x => timed(x) && `${x.date}T${x.time}` === at && (x.who === 'both' || x.who === who) && !(x.date === t.date && due(prefs, t).includes('tasks')))
+    .map(x => ({ kind: 'soon', tag: x.id, title: x.title, body: `Через 2 години, о ${x.time}`, tab: 'today' }));
 }
 export const MEAL_GAP = 2 * 36e5;

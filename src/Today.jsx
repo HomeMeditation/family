@@ -14,7 +14,7 @@ import { CalendarSheet, Soon, YearAgo } from './Dates.jsx';
 import { QuestionCard, QuestionSheet } from './Question.jsx';
 
 export const MOODS = [null, ['Важко'], ['Сумно'], ['Так собі'], ['Добре'], ['Чудово']];
-export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['walk', 'Прогулянка'], ['help', 'Допомога']];
+export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', 'Поговорити'], ['food', 'Щось смачне'], ['help', 'Допомога']];
 export const moodId = (d, w) => `mood-${d}-${w}`;
 
 const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома хочеться чаю', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
@@ -23,7 +23,7 @@ export default function Today({ go }) {
   const [sheet, setSheet] = useState(null);
   const me = S.getMe(), you = S.other(me), today = S.iso(), h = new Date().getHours();
   const mine = S.get(moodId(today, me)), yours = S.get(moodId(today, you));
-  const tasks = S.list('task').filter(t => !t.done && t.date && (t.kind === 'us' ? t.date === today : S.daysTo(t.date) <= 0)).sort((a, b) => a.date.localeCompare(b.date));
+  const tasks = S.list('task').filter(t => !t.done && t.date && (t.kind === 'us' ? t.date === today : S.daysTo(t.date) <= 0)).sort(S.byWhen);
   const ideas = S.list('task').filter(t => !t.done && t.kind === 'us');
   const shop = S.list('shop').filter(x => !x.done), photo = S.get('cat-photo');
   const fed = lastFeed(), care = dueCare(7);
@@ -44,7 +44,7 @@ export default function Today({ go }) {
       <div className="faces" role="group" aria-label="Мій настрій">
         {MOODS.map((m, i) => m && <button type="button" key={i} aria-pressed={mine?.level === i} onClick={() => setMood(i)}><CatFace mood={i} /><span>{m[0]}</span></button>)}
       </div>
-      {mine && <Btn kind="wide soft" onClick={() => setSheet('need')}>{mine.need ? `Мені треба: ${needName(mine)}` : 'Що мені зараз треба?'}</Btn>}
+      {mine && <Btn kind="wide soft" onClick={() => setSheet('need')}>{needName(mine) ? `Мені треба: ${needName(mine)}` : 'Що мені зараз треба?'}</Btn>}
     </section>
 
     <QuestionCard onOpen={() => setSheet('ask')} />
@@ -64,7 +64,7 @@ export default function Today({ go }) {
 
     <Group title="На сьогодні">
       <AnimatePresence initial={false}>
-        {tasks.map(t => <Row key={t.id} title={t.title} sub={<>{t.kind === 'us' && catName(t.cat)}{t.who !== 'both' && S.nameOf(t.who)}{S.daysTo(t.date) < 0 && <em className="late">{t.who !== 'both' && ' · '}{S.dateLabel(t.date)}</em>}</>}
+        {tasks.map(t => <Row key={t.id} title={t.title} sub={<>{[t.kind === 'us' && catName(t.cat), t.who !== 'both' && S.nameOf(t.who), S.daysTo(t.date) === 0 && t.time && `О ${t.time}`].filter(Boolean).join(' · ')}{S.daysTo(t.date) < 0 && <em className="late">{t.who !== 'both' && ' · '}{S.dateLabel(t.date)}</em>}</>}
           lead={<CheckBtn label={t.title} on={false} onClick={() => toggleTask(t)} />} onClick={() => go('tasks', t.kind)} />)}
       </AnimatePresence>
       {care.map(c => <Row key={c.id} icon={<Cat />} title={c.title} sub={S.dateLabel(c.next)} chevron onClick={() => go('cat')} />)}
@@ -89,7 +89,7 @@ function Ring({ name, m, empty }) {
       {m && <motion.circle cx="50" cy="50" r="44" className={'s' + m.level} strokeDasharray={len} initial={{ strokeDashoffset: len }} animate={{ strokeDashoffset: len * (1 - m.level / 5) }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }} />}</svg>
       {m ? <motion.div key={m.level} className="ring-cat" initial={{ scale: 0.7 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 18 }}><CatFace mood={m.level} plain /></motion.div> : <i />}</div>
     <b>{name}</b><span>{m ? MOODS[m.level][0] : empty}</span>
-    {m && (m.need || m.note) && <small>{[m.need && `Треба: ${needName(m)}`, m.note].filter(Boolean).join('. ')}</small>}
+    {m && (m.need || m.note) && <small>{[needName(m) && `Треба: ${needName(m)}`, m.note].filter(Boolean).join('. ')}</small>}
   </div>;
 }
 const Need = ({ m }) => <>

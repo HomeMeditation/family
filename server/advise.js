@@ -10,7 +10,6 @@ const list = (x, max) => (Array.isArray(x) ? x : []).map(t => str(t, 120)).filte
 export const CATS = {
   film: 'a feature film', series: 'a TV series', anime: 'a Japanese anime film or series', dorama: 'a Korean, Japanese, Chinese or Thai live-action drama',
   game: 'a game for two: board, card, word, mobile, PC or console; it must really work for exactly two players', draw: 'something to draw, paint or craft together at home: name the exact subject or technique',
-  walk: 'a walk or small outing for two: name the idea, not a particular address, because you do not know their city',
 };
 export const MOODS = { fun: 'laugh', cozy: 'rest and feel cosy', touch: 'be moved', think: 'think and discuss', thrill: 'feel suspense' };
 
@@ -24,11 +23,12 @@ export function season(iso) {
 
 const BASE = `You are Котик, the cat of a Ukrainian family app, advising a couple what to do together. Write natural Ukrainian, never Russian words. Never recommend anything made in Russia.
 Give exactly 3 different items. Only real, existing titles you are sure about; never invent a title or a year.
-orig: the international title exactly as published (for anime and dramas the English one). Empty for drawing, walks and ideas without a title.
-title: the title under which it is officially known in Ukraine ("Slow Horses" → "Повільні коні"). If you are not certain of the Ukrainian title, repeat orig here letter for letter: never translate or guess a title yourself. For drawing, walks and ideas write a short idea in Ukrainian, up to 6 words. No quotes, no year.
+orig: the international title exactly as published (for anime and dramas the English one). Empty for drawing and ideas without a title.
+title: the title under which it is officially known in Ukraine ("Slow Horses" → "Повільні коні"). If you are not certain of the Ukrainian title, repeat orig here letter for letter: never translate or guess a title yourself. For drawing and ideas write a short idea in Ukrainian, up to 6 words. No quotes, no year.
 year: the year it first came out (for a series its first season), 0 when it makes no sense. cat: the category key.
 why: one warm concrete sentence up to 20 words: what it is about or why it fits now. No spoilers. Do not mention cats or yourself, do not address the reader with gendered words.
 mine: true only for an item copied from the couple's own list.
+Everything must be something to do at home: never suggest walks, parks, trips, travel or going out anywhere, whatever the category says.
 Keep it suitable for a calm evening together: nothing pornographic or extremely cruel.`;
 export function adviseRequest(q, model, search) {
   const s = season(q.date), own = !Object.hasOwn(CATS, q.cat) && q.cat;

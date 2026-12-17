@@ -6,6 +6,7 @@ import { Btn, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.
 import { DateField } from './Calendar.jsx';
 import { useAdd } from './App.jsx';
 import { shrink } from './image.js';
+import { HistoryButton, HistorySheet } from './History.jsx';
 
 const todayFeeds = () => S.list('feed').filter(f => S.iso(new Date(f.at)) === S.iso());
 export const lastFeed = () => todayFeeds()[0];
@@ -21,14 +22,14 @@ const kg = n => n.toLocaleString('uk', { maximumFractionDigits: 2 }) + ' кг';
 export default function CatPage({ add }) {
   const ed = useEditor(), setEdit = ed.show;
   const [kind, setKind] = useState('weight');
-  const file = useRef(null);
+  const file = useRef(null), [past, setPast] = useState(false);
   useAdd(add, () => setEdit({}));
   const photo = S.get('cat-photo'), feeds = todayFeeds(), weights = S.list('weight').sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at), care = S.list('care').sort((a, b) => (a.next || '9999').localeCompare(b.next || '9999'));
   const name = S.home().cat;
   const onFile = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { S.put('photo', { src: await shrink(f) }, 'cat-photo'); } catch { toast('Це фото не вдалося відкрити'); } };
   const doneCare = c => { const prev = { last: c.last, next: c.next }; S.patch(c.id, { last: S.iso(), next: c.every ? S.addMonths(S.iso(), c.every) : '' }); toast('Відмічено', () => S.patch(c.id, prev)); };
   return <>
-    <header className="top"><h1>{name}</h1><button type="button" className="glass tool" aria-label={photo ? 'Змінити фото кота' : 'Додати фото кота'} onClick={() => file.current.click()}><Camera /></button></header>
+    <header className="top"><h1>{name}</h1><div className="tools-top"><HistoryButton onClick={() => setPast(true)} /><button type="button" className="glass tool" aria-label={photo ? 'Змінити фото кота' : 'Додати фото кота'} onClick={() => file.current.click()}><Camera /></button></div></header>
     <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
     {photo && <img className="hero" src={photo.src} alt={name} />}
 
@@ -51,6 +52,8 @@ export default function CatPage({ add }) {
       {weights.length > 1 && <Spark items={[...weights].reverse().slice(-12)} />}
       {weights.slice(0, 5).map(w => <Row key={w.id} title={kg(w.kg)} right={S.dateLabel(w.date)} onClick={() => { setKind('weight'); setEdit(w); }} />)}
     </Group>}
+    <HistorySheet open={past} onClose={() => setPast(false)} items={S.list('feed')} at={f => f.at} empty="Тут буде видно, коли стояла повна миска."
+      day={(list, d) => <Row key={d} title={S.dateLabel(d)} sub={[...list].reverse().map(f => S.time(f.at)).join(', ')} right={S.plural(list.length, 'раз', 'рази', 'разів')} />} />
     <Edit key={ed.key} open={ed.open} item={ed.item} kind={kind} setKind={setKind} onClose={ed.close} />
   </>;
 }

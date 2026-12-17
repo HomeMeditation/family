@@ -27,7 +27,6 @@ export function Month({ off, setOff, last = Infinity, rows, cell }) {
 }
 
 export const monthOff = s => { const d = S.fromIso(s), n = new Date(); return (d.getFullYear() - n.getFullYear()) * 12 + d.getMonth() - n.getMonth(); };
-const shift = n => { const d = new Date(); d.setDate(d.getDate() + n); return S.iso(d); };
 const full = s => { const t = S.fromIso(s).toLocaleDateString('uk', { weekday: 'long', day: 'numeric', month: 'long' }); return t[0].toUpperCase() + t.slice(1); };
 const shown = s => (Math.abs(S.daysTo(s)) <= 1 || S.fromIso(s).getFullYear() !== new Date().getFullYear() ? S.dateLabel(s) : full(s));
 
@@ -38,14 +37,13 @@ export function DateField({ label, value, onChange, past, optional }) {
   const toggle = () => { document.activeElement?.blur?.(); if (!open) setOff(value ? monthOff(value) : 0); setOpen(!open); };
   const choose = d => { onChange(d); setOpen(false); };
   const show = () => open && box.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
-  const quick = past ? [['Сьогодні', 0], ['Вчора', -1]] : [['Сьогодні', 0], ['Завтра', 1]];
   useEffect(() => { if (open && still) show(); }, [open]);
   return <div className={'field date' + (open ? ' open' : '')} ref={box}>
     <button type="button" className="date-btn" aria-expanded={open} aria-controls={id} onClick={toggle}>
       <span><small>{label}</small><b className={value ? '' : 'none'}>{value ? shown(value) : 'Не вибрано'}</b></span><ChevronDown aria-hidden="true" />
     </button>
     <AnimatePresence initial={false}>{open && <motion.div id={id} className="date-cal" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={still ? { duration: 0 } : spring} onAnimationComplete={show}>
-      <div className="date-quick">{quick.map(([t, n]) => <Btn key={t} onClick={() => choose(shift(n))}>{t}</Btn>)}{optional && value && <Btn onClick={() => choose('')}>Без дати</Btn>}</div>
+      {optional && value && <div className="date-quick"><Btn onClick={() => choose('')}>Без дати</Btn></div>}
       <Month off={off} setOff={setOff} last={past ? 0 : Infinity} rows={6} cell={(d, n) =>
         <button type="button" key={d} className={'day' + (d === today ? ' now' : '')} disabled={past && d > today} aria-pressed={d === value} aria-current={d === today ? 'date' : undefined} aria-label={full(d)} onClick={() => choose(d)}>{n}</button>} />
     </motion.div>}</AnimatePresence>
