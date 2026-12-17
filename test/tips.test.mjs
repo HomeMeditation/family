@@ -23,6 +23,7 @@ test('запит: людина бачить коротке запитання, �
   const q = U.request('cinema', 'fun', '2026-12-16');
   assert.equal(q.text, 'Порадь, що подивитися вдвох. Хочеться посміятися.'); assert.match(q.ctx, /Наш список ідей: \["Клаус"\]/); assert.match(q.ctx, /не повторюй: \["Дюна"\]/); assert.match(q.ctx, /різдвяні/); assert.doesNotMatch(q.ctx, /Каркасон/);
   assert.match(U.request('Настолки', '').ctx, /Категорія для блока: "Настолки"/); assert.match(U.request('', '').ctx, /Каркасон/);
+  const m = U.more('cinema', 'fun'); assert.equal(m.text, 'Порадь ще'); assert.equal(m.mood, 'fun'); assert.equal(m.ctx, U.request('cinema', 'fun').ctx); assert.equal(U.more().cat, '');
   U.remember([{ title: 'клаус' }]); assert.doesNotMatch(U.request('cinema', '').ctx, /Наш список/); assert.match(U.request('cinema', '').ctx, /не повторюй: \["клаус"/);
 });
 test('відповідь: поради окремо від тексту, котик памʼятає, що радив', () => {

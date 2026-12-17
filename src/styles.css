@@ -242,6 +242,7 @@ html.locked .toast-wrap { bottom: calc(var(--bar-y) + 128px + var(--kb, 0px)); }
 .lamp.small { max-width: 150px; margin-bottom: 12px; } .lamp.small .lamp-glow { opacity: .75; animation: none; }
 /* Світло лампи завжди тепле на вигляд: від рожевого й бузкового до золотого */
 .g1 { --glow: #f59a94; } .g2 { --glow: #b9b4ea; } .g3 { --glow: #ffdcb0; } .g4 { --glow: #ffc98f; } .g5 { --glow: #ffb45e; }
+.pet { display: block; width: 290px; max-width: 100%; margin: 0 auto; } .pet.purr .lamp-body { animation: breathe .48s ease-in-out 4; }
 .scene { display: block; width: 100%; margin: -6px 0 22px; text-align: center; } .scene p { color: var(--on-scene); font-size: 1.28rem; font-weight: 600; margin-top: 2px; }
 
 .ask { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 10px; padding: 0 18px; border-radius: 22px; background: var(--card); color: var(--accent); font-weight: 600; font-size: .95rem; box-shadow: var(--shadow); } .ask svg { width: 1.15rem; height: 1.15rem; }

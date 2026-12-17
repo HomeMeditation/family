@@ -8,7 +8,7 @@ import { view } from './Viewer.jsx';
 import CatLamp from './CatLamp.jsx';
 import { Btn, DoBtn, Sheet, toast } from './ui.jsx';
 import { Tip } from './Us.jsx';
-import { remember } from './us.js';
+import { more, remember } from './us.js';
 
 // Простий набір розмітки: заголовки, списки, жирний текст
 const bold = t => t.split(/\*\*(.+?)\*\*/g).map((x, i) => (i % 2 ? <b key={i}>{x}</b> : x));
@@ -79,6 +79,7 @@ export default function Assistant({ open, onClose, start }) {
     set({ ...c, list: [...c.list, m] });
   };
   const ask = q => run({ ...chat, list: [{ id: S.uid(), who: 'me', ...q }] });
+  const another = () => { const q = list.findLast(m => m.ctx); run({ ...chat, list: [...list, { id: S.uid(), who: 'me', ...more(q?.cat, q?.mood) }] }); };
   const first = start && !list.length;
   const send = (text = t.trim()) => {
     if (busy || (!text && !img)) return;
@@ -119,6 +120,7 @@ export default function Assistant({ open, onClose, start }) {
           {m.lost && !m.img && <p className="lost">{m.who === 'me' ? 'Фото' : 'Малюнок'} у хмарі не зберігається</p>}
           {m.hungry ? <div className="hungry"><CatLamp hungry className="small" /><b>Котик зголоднів</b><p>{m.err}</p></div> : m.err ? <p className="late">{m.err}</p> : m.text && (m.id === typing ? <Typed t={m.text} onStep={follow} onDone={() => setTyping(null)} /> : <Text t={m.text} />)}
           {m.ideas && m.id !== typing && m.ideas.map((x, i) => <Tip key={x.title} x={x} i={i} />)}
+          {m.ideas && m.id !== typing && m === list.at(-1) && !busy && <Btn kind="wide" onClick={another}>Порадь ще</Btn>}
           {m.recipe && m.id !== typing && <div className="two"><DoBtn kind="main" text="У покупки" did="У списку" on={S.inShop(m.recipe.ing.map(i => i.name))} onClick={() => S.addShop(m.recipe.ing.map(i => i.name))} />
             <DoBtn text="Зберегти рецепт" did="Збережено" on={S.list('recipe').some(r => r.chat === m.id)} onClick={() => S.put('recipe', { ...m.recipe, chat: m.id })} /></div>}
           {m.who === 'ai' && m.img && <Btn kind="wide" onClick={() => saveImage(m.img)}>Зберегти малюнок</Btn>}

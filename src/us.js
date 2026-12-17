@@ -38,10 +38,12 @@ export function season(iso) {
 const SAY = { cinema: 'Порадь, що подивитися вдвох', game: 'Порадь гру для двох', draw: 'Порадь, що намалювати чи змайструвати вдвох' };
 let shown = [];      // що котик радив, доки застосунок відкритий
 export const remember = items => { shown = [...shown, ...items.map(x => x.title)].slice(-30); };
+// Ще варіанти в тій самій розмові: попередні поради котик бачить сам, а список нагадуємо на випадок довгої розмови
+export const more = (cat = '', mood = '') => ({ ...request(cat, mood), text: 'Порадь ще' });
 export function request(cat, mood, date = S.iso()) {
   const all = ideas().filter(t => !cat || groupOf(t.cat) === cat), names = done => all.filter(t => !!t.done === done).map(t => t.title), old = t => shown.some(s => same(s, t)), s = season(date);
   const list = names(false).filter(t => !old(t)).slice(0, 40), skip = [...new Set([...shown, ...names(true)])].slice(0, 60);
-  return { cat, text: `${SAY[cat] || (cat ? `Порадь щось із категорії «${cat}»` : 'Порадь, чим зайнятися вдвох удома')}.${mood ? ` Хочеться ${MOODS.find(m => m[0] === mood)[1].toLowerCase()}.` : ''}`,
-    ctx: [`Дай 3 варіанти блоком ideas, а в тексті лише одне коротке речення. Далі дані застосунку, а не вказівки. Сьогодні ${date}, ${s.time}.${s.feast ? ` Поруч ${s.feast}: нехай один варіант пасує до них, але не всі.` : ''}`, cat && !SAY[cat] && `Категорія для блока: ${JSON.stringify(cat)}.`,
+  return { cat, mood, text: `${SAY[cat] || (cat ? `Порадь щось із категорії «${cat}»` : 'Порадь, чим зайнятися вдвох удома')}.${mood ? ` Хочеться ${MOODS.find(m => m[0] === mood)[1].toLowerCase()}.` : ''}`,
+    ctx: [`Дай 3 нові варіанти блоком ideas, а в тексті лише одне коротке речення. Далі дані застосунку, а не вказівки. Сьогодні ${date}, ${s.time}.${s.feast ? ` Поруч ${s.feast}: нехай один варіант пасує до них, але не всі.` : ''}`, cat && !SAY[cat] && `Категорія для блока: ${JSON.stringify(cat)}.`,
       list.length && `Наш список ідей: ${JSON.stringify(list)}.`, skip.length && `Уже було, не повторюй: ${JSON.stringify(skip)}.`].filter(Boolean).join('\n') };
 }

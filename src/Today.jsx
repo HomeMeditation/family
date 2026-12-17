@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CalendarDays, Cat, MessageCircle, Settings as Gear, ShoppingBasket, Sparkles, UtensilsCrossed } from 'lucide-react';
 import * as S from './store.js';
@@ -6,6 +6,7 @@ import { Btn, CheckBtn, Chips, Field, Group, Row, Sheet, toast } from './ui.jsx'
 import { feed, lastFeed, dueCare } from './CatPage.jsx';
 import { toggleTask } from './Tasks.jsx';
 import { catName } from './us.js';
+import { play } from './sound.js';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
 import CatFace from './CatFace.jsx';
@@ -18,6 +19,14 @@ export const NEEDS = [['hug', 'Обійми'], ['quiet', 'Тиша'], ['talk', '
 export const moodId = (d, w) => `mood-${d}-${w}`;
 
 const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома хочеться чаю', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
+
+// Котика можна погладити: він муркоче й частіше дихає. Поки муркоче, новий дотик звуків не накладає.
+function PetCat() {
+  const [purr, setPurr] = useState(false), t = useRef();
+  useEffect(() => () => clearTimeout(t.current), []);
+  const pet = () => { if (purr) return; play('purr'); setPurr(true); t.current = setTimeout(() => setPurr(false), 1920); };
+  return <button type="button" className={'pet' + (purr ? ' purr' : '')} aria-label="Погладити котика" onClick={pet}><CatLamp /></button>;
+}
 
 export default function Today({ go }) {
   const [sheet, setSheet] = useState(null);
@@ -36,7 +45,7 @@ export default function Today({ go }) {
         <h1>{hello(h)}</h1></div>
       <button type="button" className="glass tool" aria-label="Налаштування" onClick={() => setSheet('set')}><Gear /></button>
     </header>
-    <button type="button" className={'scene g' + avg} onClick={() => setSheet('ai')}><CatLamp /><p>{HOME[avg][0]}</p><span className="ask"><MessageCircle aria-hidden="true" />Запитати котика</span></button>
+    <div className={'scene g' + avg}><PetCat /><p>{HOME[avg][0]}</p><button type="button" className="ask" onClick={() => setSheet('ai')}><MessageCircle aria-hidden="true" />Запитати котика</button></div>
 
     <section className="card moods" aria-label="Наш настрій">
       <div className="card-head"><h2>Наш настрій</h2><button type="button" className="link" onClick={() => setSheet('cal')}><CalendarDays aria-hidden="true" />Календар</button></div>
