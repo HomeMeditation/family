@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, Empty, Field, Group, Row, Seg, Sheet, Switch, del, toast, useEditor } from './ui.jsx';
 import { useAdd } from './App.jsx';
+import { play } from './sound.js';
 
 export default function Wishes({ add }) {
   const me = S.getMe(), you = S.other(me);
@@ -39,7 +40,7 @@ function Edit({ open, item, me, onClose }) {
     <div className="list">
       <Switch label="Дуже хочеться" on={!!f.dream} onChange={dream => set({ ...f, dream })} />
       {item.id && S.canSeeReserve(item, me) && <Switch label="Я подарую (таємно)" on={!!f.reserved} onChange={reserved => set({ ...f, reserved })} />}
-      {item.id && <Switch label="Здійснилося" on={!!f.got} onChange={got => set({ ...f, got })} />}
+      {item.id && <Switch label="Здійснилося" on={!!f.got} onChange={got => { set({ ...f, got }); if (got) play('purr'); }} />}
     </div>
     {link && <a className="btn wide" href={link} target="_blank" rel="noreferrer">Відкрити посилання</a>}
     {item.id && <Btn kind="bad wide" onClick={() => { del(item.id, 'Бажання видалено'); onClose(); }}>Видалити</Btn>}

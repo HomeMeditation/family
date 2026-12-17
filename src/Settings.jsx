@@ -2,19 +2,22 @@ import { useRef, useState } from 'react';
 import * as S from './store.js';
 import * as Y from './sync.js';
 import * as T from './theme.js';
+import * as Sound from './sound.js';
 import * as V from './vault.js';
 import * as Pics from './pics.js';
 import { JoinSheet } from './App.jsx';
 import Notify from './Notify.jsx';
 import Wipe from './Wipe.jsx';
-import { Btn, Field, Seg, Sheet, toast, useStore } from './ui.jsx';
+import { TestTools, isTest } from './Test.jsx';
+import { Btn, Field, Seg, Sheet, Switch, toast, useStore } from './ui.jsx';
 
 export default function Settings({ open, onClose }) { return <Sheet open={open} title="Налаштування" onClose={onClose}><Body /></Sheet>; }
+const testing = import.meta.env.DEV && isTest();
 function Body() {
   useStore();
   const [f, set] = useState(() => { const { a, b, cat } = S.home(); return { a, b, cat }; });
   const file = useRef(null);
-  const [mode, setMode] = useState(T.getMode);
+  const [mode, setMode] = useState(T.getMode), [sound, setSound] = useState(Sound.isOn);
   const on = k => e => { const v = e.target.value; set({ ...f, [k]: v }); if (v.trim()) S.patch('home', { [k]: v.trim() }); };
   const save = async () => {
     const fl = new File([JSON.stringify({ app: 'family', records: await Pics.wholeAll(S.all()) })], `murmyau-${S.iso()}.json`, { type: 'application/json' });
@@ -23,6 +26,7 @@ function Body() {
   };
   const load = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; try { const j = JSON.parse(await x.text()); if (j.app !== 'family') throw 0; toast(`Оновлено записів: ${S.merge(await Pics.absorb(j.records), true)}`); } catch { toast('Це не файл копії «Мурмяу»'); } };
   return <>
+    {testing && <TestTools />}
     <p className="label">Цей телефон</p>
     <div className="list form">
       {S.pair().map(w => <Field key={w} label={S.roleOf(w)} value={f[w]} onChange={on(w)} maxLength={20} />)}
@@ -34,9 +38,11 @@ function Body() {
     <p className="label">Вигляд</p>
     <Seg label="Вигляд" value={mode} onChange={m => { T.setMode(m); setMode(m); V.soon(); }} options={[['auto', 'За часом'], ['day', 'День'], ['night', 'Вечір']]} />
     {mode === 'auto' && <p className="foot">Вечірній вигляд вмикається о {T.DAY_TO}:00 і триває до {T.DAY_FROM}:00.</p>}
-    {Y.available && <Family />}
+    <p className="label">Звуки</p>
+    <div className="list"><Switch label="Звуки" sub="Муркотіння, коли кота погодовано або бажання здійснилося, і бульбашка на галочках" on={sound} onChange={v => { Sound.setOn(v); setSound(v); }} /></div>
+    {Y.available && !testing && <Family />}
     {Y.getCode() && <Chats onLook={() => setMode(T.getMode())} />}
-    <Notify />
+    {!testing && <Notify />}
     <p className="label">Дані</p>
     <div className="two"><Btn onClick={save}>Зберегти копію</Btn><Btn onClick={() => file.current.click()}>Відкрити копію</Btn></div>
     <input ref={file} type="file" accept=".json,application/json" hidden onChange={load} />

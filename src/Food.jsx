@@ -6,6 +6,7 @@ import * as M from './meals.js';
 import { SURE, rank, words } from './search.js';
 import { Btn, CheckBtn, Chips, DoBtn, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
 import { useAdd } from './App.jsx';
+import { play } from './sound.js';
 import { HistoryButton, HistorySheet } from './History.jsx';
 
 export default function Food({ sub, add }) {
@@ -33,7 +34,7 @@ function Shop({ input }) {
   const submit = e => { e.preventDefault(); if (!t.trim()) return; if (!S.addShop(t.split(','))) toast('Це вже є у списку'); setT(''); };
   // Куплене лише сходить зі списку й лишається в історії, некуплене видаляється
   const clear = (what, text) => { what.forEach(x => (x.done ? S.patch(x.id, { off: true }) : S.remove(x.id))); toast(text, () => what.forEach(x => S.patch(x.id, { off: false }))); };
-  const row = x => <Row key={x.id} title={x.title} done={x.done} lead={<CheckBtn on={x.done} label={x.title} onClick={() => S.patch(x.id, { done: !x.done, doneAt: Date.now(), off: false })} />}
+  const row = x => <Row key={x.id} title={x.title} done={x.done} lead={<CheckBtn on={x.done} label={x.title} onClick={() => { S.patch(x.id, { done: !x.done, doneAt: Date.now(), off: false }); if (!x.done) play('pop'); }} />}
     right={<button type="button" className="link quiet" aria-label={`Видалити: ${x.title}`} onClick={() => (x.done ? clear([x], 'Прибрано') : del(x.id))}>Прибрати</button>} />;
   return <>
     <form className="quick" onSubmit={submit}><input ref={input} value={t} onChange={e => setT(e.target.value)} placeholder="Молоко, хліб, яблука" aria-label="Що купити, через кому" enterKeyHint="done" maxLength={300} /><button className="btn main" disabled={!t.trim()}>Додати</button></form>
@@ -115,7 +116,7 @@ function View({ r, onClose, onEdit, onSaved }) {
   const names = x?.ing?.map(i => i.name) || [], today = !!x?.id && S.list('cooked').some(c => c.recipe === x.id && S.iso(new Date(c.at)) === S.iso());
   const keepIt = () => { const { load, say, why, ...r } = x, id = S.put('recipe', r); onSaved(S.get(id)); return id; };
   // Страва зʼявляється в історії. Незбережений рецепт зберігаємо, щоб звідти його можна було відкрити знову
-  const cooked = () => { const fresh = !x.id, id = x.id || keepIt(), c = S.put('cooked', { recipe: id, title: x.title }); toast(fresh ? 'Смачного! Рецепт збережено' : 'Смачного!', () => S.remove(c)); };
+  const cooked = () => { const fresh = !x.id, id = x.id || keepIt(), c = S.put('cooked', { recipe: id, title: x.title }); play('pop'); toast(fresh ? 'Смачного! Рецепт збережено' : 'Смачного!', () => S.remove(c)); };
   return <Sheet open={!!r} title="Рецепт" onClose={onClose}>{x && <>
     {x.img && <img className="hero" src={x.img} alt="" />}
     <h3 className="r-title">{x.title}</h3>

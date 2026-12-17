@@ -9,10 +9,12 @@ import { useAdd } from './App.jsx';
 import { HistoryButton, HistorySheet } from './History.jsx';
 import { Advice, CatGrid } from './Us.jsx';
 import * as U from './us.js';
+import { play } from './sound.js';
 
 export function toggleTask(t) {
   S.patch(t.id, { done: !t.done, doneAt: Date.now() });
-  if (!t.done) toast('Зроблено', () => S.patch(t.id, { done: false }));
+  if (t.done) return;
+  play('pop'); toast('Зроблено', () => S.patch(t.id, { done: false }));
 }
 
 export default function Tasks({ sub, add }) {

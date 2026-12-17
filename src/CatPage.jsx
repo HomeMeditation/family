@@ -6,6 +6,7 @@ import { Btn, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.
 import { DateField } from './Calendar.jsx';
 import { useAdd } from './App.jsx';
 import { shrink } from './image.js';
+import { play } from './sound.js';
 import { HistoryButton, HistorySheet } from './History.jsx';
 
 const todayFeeds = () => S.list('feed').filter(f => S.iso(new Date(f.at)) === S.iso());
@@ -13,7 +14,7 @@ export const lastFeed = () => todayFeeds()[0];
 export const dueCare = days => S.list('care').filter(c => c.next && S.daysTo(c.next) <= days).sort((a, b) => a.next.localeCompare(b.next));
 export function feed() {
   const last = lastFeed(), ago = last && Math.round((Date.now() - last.at) / 60000);
-  const id = S.put('feed', { by: S.getMe() });
+  const id = S.put('feed', { by: S.getMe() }); play('purr');
   toast(last && ago < 90 ? `Увага: ${S.nameOf(last.by)} вже відмічає їжу о ${S.time(last.at)}` : 'Смачного!', () => S.remove(id));
 }
 const SUPPLIES = [['Корм для кота', 'Корм'], ['Наповнювач для лотка', 'Наповнювач'], ['Смаколики для кота', 'Смаколики']];
@@ -34,7 +35,8 @@ export default function CatPage({ add }) {
     {photo && <img className="hero" src={photo.src} alt={name} />}
 
     <Group title="Миска сьогодні">
-      <AnimatePresence initial={false}>{feeds.map(f => <Row key={f.id} title={S.time(f.at)} sub={S.nameOf(f.by)} right={<button type="button" className="link quiet" aria-label={`Прибрати годування о ${S.time(f.at)}`} onClick={() => del(f.id)}>Прибрати</button>} />)}</AnimatePresence>
+      {/* Прибрати запис може лише той, хто його зробив */}
+      <AnimatePresence initial={false}>{feeds.map(f => <Row key={f.id} title={S.time(f.at)} sub={S.nameOf(f.by)} right={f.by === S.getMe() && <button type="button" className="link quiet" aria-label={`Прибрати годування о ${S.time(f.at)}`} onClick={() => del(f.id)}>Прибрати</button>} />)}</AnimatePresence>
       <div className="pad"><Btn kind="main wide" onClick={feed}>Погодовано</Btn></div>
     </Group>
 

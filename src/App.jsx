@@ -14,6 +14,7 @@ import Tasks from './Tasks.jsx';
 import Food from './Food.jsx';
 import CatPage from './CatPage.jsx';
 import Wishes from './Wishes.jsx';
+import { TestStart } from './Test.jsx';
 
 const TABS = [['today', 'Сьогодні', House, Today], ['tasks', 'Справи', ListChecks, Tasks], ['food', 'Їжа', CookingPot, Food], ['cat', 'Кіт', Cat, CatPage], ['wish', 'Бажання', Gift, Wishes]];
 const ADD = { tasks: 'Нова справа', food: 'Новий запис про їжу', cat: 'Новий запис про кота', wish: 'Нове бажання' };
@@ -96,6 +97,7 @@ function Welcome() {
       </div>
       <button className="btn main wide" disabled={!ok}>Почати</button>
       {Y.available && <Btn kind="wide" onClick={() => setJoin(true)}>У мене є сімейний код</Btn>}
+      {import.meta.env.DEV && <TestStart />}
       <JoinSheet open={join} onClose={() => setJoin(false)} />
     </form>
   );
