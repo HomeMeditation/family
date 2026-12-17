@@ -7,7 +7,8 @@ import { feed, lastFeed, dueCare } from './CatPage.jsx';
 import { toggleTask } from './Tasks.jsx';
 import { catName } from './us.js';
 import { play } from './sound.js';
-import { live } from './cat-life.js';
+import { helloAct, live, timeOf } from './cat-life.js';
+import { isBirthday } from '../server/prefs.js';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
 import CatFace from './CatFace.jsx';
@@ -21,30 +22,34 @@ export const moodId = (d, w) => `mood-${d}-${w}`;
 
 const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома хочеться чаю', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
 
-// Котик переважно спить, а зрідка ворушиться (cat-life.js). Коли відкрити застосунок або повернутися за хвилину й пізніше, він гляне на вас.
+// Котик переважно спить, а зрідка ворушиться (cat-life.js). Коли відкрити застосунок або повернутися за хвилину й пізніше, він гляне на вас,
+// а коли справи на сьогодні зроблено — зрадіє. Живе, лише поки його видно, тож радість дочекається, доки до нього прогорнуть.
 // Його можна погладити: муркоче й мружиться. Поки муркоче, новий дотик звуків не накладає.
-let greet = true, leftAt = 0;
-function PetCat() {
-  const [purr, setPurr] = useState(false), [pose, setPose] = useState(''), [shown, setShown] = useState(!document.hidden), t = useRef();
+let greet = true, leftAt = 0, cheered = false;
+function PetCat({ done, party }) {
+  const [purr, setPurr] = useState(false), [pose, setPose] = useState(''), [shown, setShown] = useState(!document.hidden), [seen, setSeen] = useState(false), t = useRef(), el = useRef();
   useEffect(() => () => clearTimeout(t.current), []);
   useEffect(() => {
     const on = () => { if (document.hidden) leftAt = Date.now(); else if (leftAt && Date.now() - leftAt > 60000) greet = true; setShown(!document.hidden); };
-    document.addEventListener('visibilitychange', on);
-    return () => document.removeEventListener('visibilitychange', on);
+    const io = new IntersectionObserver(x => setSeen(x.at(-1).isIntersecting), { threshold: 0.6 });
+    io.observe(el.current); document.addEventListener('visibilitychange', on);
+    return () => { io.disconnect(); document.removeEventListener('visibilitychange', on); };
   }, []);
   useEffect(() => {
-    if (purr || !shown || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    return live(setPose, { hello: greet, onHello: () => { greet = false; } });
-  }, [purr, shown]);
+    if (!done) cheered = false;
+    if (purr || !shown || !seen || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const joy = done && !cheered;
+    return live(setPose, { first: joy ? 'joy' : greet ? helloAct(timeOf(new Date().getHours())) : '', onFirst: () => { greet = false; if (joy) cheered = true; } });
+  }, [purr, shown, seen, done]);
   const pet = () => { if (purr) return; greet = false; play('purr'); setPurr(true); t.current = setTimeout(() => setPurr(false), 1920); };
-  return <button type="button" className={'pet' + (purr ? ' purr' : '')} aria-label="Погладити котика" onClick={pet}><CatLamp pose={purr ? 'happy' : pose} /></button>;
+  return <button type="button" ref={el} className={'pet' + (purr ? ' purr' : '')} aria-label="Погладити котика" onClick={pet}><CatLamp pose={purr ? 'happy' : pose} party={party} /></button>;
 }
 
 export default function Today({ go }) {
   const [sheet, setSheet] = useState(null);
   const me = S.getMe(), you = S.other(me), today = S.iso(), h = new Date().getHours();
   const mine = S.get(moodId(today, me)), yours = S.get(moodId(today, you));
-  const tasks = S.list('task').filter(t => !t.done && t.date && (t.kind === 'us' ? t.date === today : S.daysTo(t.date) <= 0)).sort(S.byWhen);
+  const tasks = S.dueToday().sort(S.byWhen);
   const ideas = S.list('task').filter(t => !t.done && t.kind === 'us');
   const shop = S.list('shop').filter(x => !x.done), photo = S.get('cat-photo');
   const fed = lastFeed(), care = S.hasPet() ? dueCare(7) : [];
@@ -57,7 +62,7 @@ export default function Today({ go }) {
         <h1>{hello(h)}</h1></div>
       <button type="button" className="glass tool" aria-label="Налаштування" onClick={() => setSheet('set')}><Gear /></button>
     </header>
-    <div className={'scene g' + avg}><PetCat /><p>{HOME[avg][0]}</p><button type="button" className="ask" onClick={() => setSheet('ai')}><MessageCircle aria-hidden="true" />Запитати котика</button></div>
+    <div className={'scene g' + avg}><PetCat done={S.dayDone()} party={S.list('date').some(r => isBirthday(r) && S.isOn(r, today))} /><p>{HOME[avg][0]}</p><button type="button" className="ask" onClick={() => setSheet('ai')}><MessageCircle aria-hidden="true" />Запитати котика</button></div>
 
     <section className="card moods" aria-label="Наш настрій">
       <div className="card-head"><h2>Наш настрій</h2><button type="button" className="link" onClick={() => setSheet('cal')}><CalendarDays aria-hidden="true" />Календар</button></div>

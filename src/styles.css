@@ -247,16 +247,25 @@ html.locked .toast-wrap { bottom: calc(var(--bar-y) + 128px + var(--kb, 0px)); }
 .pet.purr .lamp-pet { animation: purr 1.88s ease-in-out; }
 /* Пози котика на головній: усе переходами, тож рух можна перервати будь-коли */
 .lamp-head { transform-origin: 106px 195px; transition: transform .8s ease-in-out; } .lamp-ear { transition: transform .13s ease-out; } .lamp-ear.l { transform-origin: 80px 122px; } .lamp-ear.r { transform-origin: 136px 120px; }
-.lid { transition: opacity .12s .24s, transform .3s ease-in-out; } .lid.l { transform-origin: 82px 154px; } .lid.r { transform-origin: 128px 154px; }
-.eye { opacity: 0; transform: scaleY(.1); transition: opacity .12s .24s, transform .36s ease-in; } .eye.l { transform-origin: 82px 155px; } .eye.r { transform-origin: 128px 155px; }
-.yawn { opacity: 0; transform: scale(.35, .08); transform-origin: 105px 170px; transition: transform .5s ease-in-out, opacity .15s .35s; } .lips { transition: opacity .15s .35s; } .blush ellipse { transition: opacity .4s; }
-.lamp:is([data-pose=look], [data-pose=peek]) .eye.l, .lamp[data-pose=look] .eye.r { opacity: 1; transform: none; transition: opacity .1s, transform .55s ease-out; }
+.lid { transition: opacity .15s .55s, transform .3s ease-in-out; } .lid.l { transform-origin: 82px 154px; } .lid.r { transform-origin: 128px 154px; }
+.eye { opacity: 0; transform: scaleY(.1); transition: opacity .15s .55s, transform .7s ease-in-out; } .eye.l { transform-origin: 82px 155px; } .eye.r { transform-origin: 128px 155px; }
+.yawn { opacity: 0; transform: scale(.35, .08); transform-origin: 105px 170px; transition: transform .5s ease-in-out, opacity .15s .35s; } .lips { transition: opacity .15s .35s, transform .5s ease-in-out; } .blush ellipse { transition: opacity .4s; }
+.lamp:is([data-pose=look], [data-pose=peek]) .eye.l, .lamp[data-pose=look] .eye.r { opacity: 1; transform: none; transition: opacity .15s, transform .95s ease-in-out; }
 .lamp:is([data-pose=look], [data-pose=peek]) .lid.l, .lamp[data-pose=look] .lid.r { opacity: 0; transition: opacity .1s; }
 .lamp[data-pose=look] .lamp-head { transform: translateY(-2px); }
 .lamp[data-pose=ear] .lamp-ear.r { transform: rotate(11deg); }
+.lamp-tail { transform-origin: 256px 180px; transition: transform .75s ease-in-out; } .lamp[data-pose=tail] .lamp-tail { transform: rotate(4deg); }
+.lamp[data-pose=joy] :is(.eye, .blush ellipse) { opacity: 1; transform: none; transition: opacity .15s, transform .6s ease-in-out; } .lamp[data-pose=joy] .blush ellipse { opacity: .75; } .lamp[data-pose=joy] .lid { opacity: 0; transition: opacity .15s; }
+.lips { transform-origin: 105px 170px; } .lamp:is([data-pose=joy], [data-pose=happy]) .lips { transform: scale(1.4); } .lamp[data-pose=joy] .lamp-head { transform: translateY(-3px); } .lamp[data-pose=joy] .lamp-ear { transition-duration: .5s; } .lamp[data-pose=joy] .lamp-ear.l { transform: rotate(-5deg); } .lamp[data-pose=joy] .lamp-ear.r { transform: rotate(5deg); }
+/* Сон: дві бульбашки й хмаринка з рибкою, сердечком або клубком */
+.puff, .cloud { fill: #fffaf2; opacity: 0; transform: translateY(6px) scale(.7); transform-origin: 84px 74px; transition: opacity .7s, transform .7s ease-in; }
+.cloud > * { opacity: 0; transition: opacity 0s .7s; } .cloud > path:first-child { opacity: 1; }
+.lamp:is([data-pose=fish], [data-pose=heart], [data-pose=yarn]) :is(.puff, .cloud) { opacity: .94; transform: none; transition: opacity .5s, transform .9s ease-out; }
+.lamp:is([data-pose=fish], [data-pose=heart], [data-pose=yarn]) .puff.b { transition-delay: .25s; } .lamp:is([data-pose=fish], [data-pose=heart], [data-pose=yarn]) .cloud { transition-delay: .5s; }
+.lamp[data-pose=fish] .fish, .lamp[data-pose=heart] .heart, .lamp[data-pose=yarn] .yarn { opacity: 1; transition: none; }
 .lamp[data-pose=yawn] .lamp-head { transform: translateY(-3px) rotate(-3deg); } .lamp[data-pose=yawn] .lamp-ear { transition-duration: .7s; } .lamp[data-pose=yawn] .lamp-ear.l { transform: rotate(-7deg); } .lamp[data-pose=yawn] .lamp-ear.r { transform: rotate(7deg); }
 .lamp[data-pose=yawn] .yawn { opacity: 1; transform: none; transition: transform .8s ease-in-out, opacity .1s; } .lamp[data-pose=yawn] .lips { opacity: 0; transition: opacity .1s; } .lamp[data-pose=yawn] .lid { transform: translateY(-1px) scaleY(.45); }
-.lamp[data-pose=happy] .lid { transform: scaleY(-1.15); } .lamp[data-pose=happy] .blush ellipse { opacity: .75; }
+.lamp[data-pose=happy] .lid { transform: scaleY(-1.15); transition-delay: .2s, 0s; } .lamp[data-pose=happy] .eye { transition-duration: .12s, .3s; transition-delay: .2s, 0s; } .lamp[data-pose=happy] .blush ellipse { opacity: .75; }
 @keyframes purr { 0%, 100% { transform: none; } 45% { transform: scale(1.01, 1.02); } }
 .scene { display: block; width: 100%; margin: -6px 0 22px; text-align: center; } .scene p { color: var(--on-scene); font-size: 1.28rem; font-weight: 600; margin-top: 2px; }
 

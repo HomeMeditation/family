@@ -142,6 +142,9 @@ export function byDay(items, at) {
 // Коли зроблено чи куплено; у записів перших версій цього поля немає
 export const doneAt = x => x.doneAt || x.upd;
 // Виконане сьогодні ще видно у списку, давніше — лише в історії. off — прибране зі списку раніше
+// Справи, які чекають сьогодні: прострочені теж, а минулі ідеї «Для нас» ні
+export const dueToday = () => list('task').filter(t => !t.done && t.date && (t.kind === 'us' ? t.date === iso() : daysTo(t.date) <= 0));
+export const dayDone = () => !dueToday().length && list('task').some(t => t.date && daysTo(t.date) <= 0 && justDone(t));
 export const justDone = x => x.done && !x.off && iso(new Date(doneAt(x))) === iso();
 
 // ---------- Покупки ----------
