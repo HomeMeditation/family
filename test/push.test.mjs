@@ -80,3 +80,12 @@ test('старі підписки: «так» і «ні» розуміємо, з
   const big = clean({ own: Array.from({ length: 30 }, (_, i) => ({ id: 'remind-mxqgcdvxabcdef' + i, text: 'я'.repeat(500), time: '10:00', days: [0, 1, 2, 3, 4, 5, 6] })) });
   assert.equal(big.own.length, 10); assert.ok(JSON.stringify(big).length < 3400);      // разом з адресою підписки має влізти в 4000
 });
+
+test('без улюбленця сповіщень про нього немає', async () => {
+  const { eventMessages, reminders } = await import('../server/messages.js'), { clean } = await import('../server/prefs.js');
+  const none = { a: 'Тест А', b: 'Тест Б', cat: '' }, pet = { ...none, cat: 'Мурчик' }, now = Date.parse('2026-12-17T07:00:00Z'), zone = 'Europe/Kyiv';
+  const fed = { id: 'feed-1', type: 'feed', by: 'b', at: now - 1000, upd: now - 1000 }, care = { id: 'care-1', type: 'care', title: 'Щеплення', next: '2026-12-17' };
+  assert.equal(eventMessages(fed, pet, 'a', zone, now).length, 1); assert.equal(eventMessages(fed, none, 'a', zone, now).length, 0);
+  const at = (h, time) => reminders([care], h, 'a', { date: '2026-12-17', time }, zone, clean(), now).length;
+  assert.equal(at(pet, '09:00'), 1); assert.equal(at(none, '09:00'), 0); assert.equal(at(pet, '07:30'), 1); assert.equal(at(none, '07:30'), 0);
+});

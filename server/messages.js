@@ -16,7 +16,7 @@ const MOODS = ['', 'важко', 'сумно', 'так собі', 'добре', 
 export function eventMessages(r, home, to, tz, now = Date.now()) {
   if (!r || r.del || !home || now - r.upd > FRESH) return [];
   const name = w => home[w] || 'Мурмяу';
-  if (r.type === 'feed' && r.by !== to && now - r.at < FRESH) return [{ kind: 'feed', key: r.id, title: home.cat, body: `Погодовано о ${local(r.at, tz).time} (${name(r.by)})`, tab: 'today' }];
+  if (r.type === 'feed' && home.cat && r.by !== to && now - r.at < FRESH) return [{ kind: 'feed', key: r.id, title: home.cat, body: `Погодовано о ${local(r.at, tz).time} (${name(r.by)})`, tab: 'today' }];
   if (r.type === 'mood' && r.who !== to) return [
     MOODS[r.level] && { kind: 'level', key: `${r.id}:l${r.level}`, title: name(r.who), body: `Настрій: ${MOODS[r.level]}`, tab: 'today' },
     NEEDS[r.need] && { kind: 'mood', key: `${r.id}:${r.need}`, title: name(r.who), body: NEEDS[r.need], tab: 'today' },
@@ -45,7 +45,8 @@ export function reminders(records, home, who, { date, time }, tz, prefs, now = D
     const tasks = live.filter(r => r.type === 'task' && !r.done && r.date && (r.kind === 'us' ? r.date === date : r.date <= date) && (r.who === 'both' || r.who === who)).sort((a, b) => b.date.localeCompare(a.date) || (a.time || '99').localeCompare(b.time || '99'));
     if (tasks.length) out.push({ kind: 'tasks', title: prefs.tasks.text, body: join(tasks.map(t => t.title + (t.time && t.date === date ? ` о ${t.time}` : ''))), tab: 'today' });
   }
-  if (has('care')) for (const c of live.filter(r => r.type === 'care' && r.next)) {
+  // Улюбленець необовʼязковий: без імені про нього не нагадуємо
+  if (has('care') && home.cat) for (const c of live.filter(r => r.type === 'care' && r.next)) {
     const n = days(date, c.next);
     if (prefs.care.ahead.includes(n)) out.push({ kind: 'care', tag: c.id, title: home.cat, body: `${c.title}: ${when(n)}`, tab: 'cat' });
   }
@@ -56,7 +57,7 @@ export function reminders(records, home, who, { date, time }, tz, prefs, now = D
   }
   // Якщо кота щойно погодували, про їжу не нагадуємо
   const fed = live.some(r => r.type === 'feed' && now - r.at < MEAL_GAP);
-  for (const k of MEALS) if (has(k) && !fed) out.push({ kind: k, title: home.cat, body: prefs[k].text, tab: 'today' });
+  for (const k of MEALS) if (has(k) && !fed && home.cat) out.push({ kind: k, title: home.cat, body: prefs[k].text, tab: 'today' });
   const shared = live.filter(r => r.type === 'remind').map(remind).filter(Boolean);
   for (const r of [...shared, ...prefs.own]) if (r.on && r.time === time && onDay(r, date)) out.push({ kind: 'remind', tag: r.id, title: 'Нагадування', body: r.text, tab: 'today' });
   return out;

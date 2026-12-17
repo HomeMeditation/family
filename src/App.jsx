@@ -44,16 +44,16 @@ export default function App() {
   };
   goRef.current = go;
   const ready = S.getMe() && S.get('home'), joined = S.get('home') && (S.getMe() ? !S.isSure() : Y.getCode());
-  const Page = TABS.find(t => t[0] === tab)[3];
+  const tabs = TABS.filter(t => t[0] !== 'cat' || S.hasPet()), now = tabs.find(t => t[0] === tab) || tabs[0], Page = now[3];
   return (
     <MotionConfig reducedMotion="user">
       <div className="status" aria-hidden="true" />
-      {joined ? <WhoAreYou /> : !ready ? <Welcome /> : <>
-        <main key={tab} className={'page p-' + tab}><Page go={go} sub={sub} add={add} /></main>
+      {joined ? <WhoAreYou /> : !ready ? <Entry /> : <>
+        <main key={now[0]} className={'page p-' + now[0]}><Page go={go} sub={sub} add={add} /></main>
         <div className="bar-fade" aria-hidden="true" />
         <div className="bar">
-          <TabBar tabs={TABS} tab={tab} go={go} />
-          <AddButton label={ADD[tab]} onClick={() => setAdd(n => n + 1)} />
+          <TabBar tabs={tabs} tab={now[0]} go={go} />
+          <AddButton label={ADD[now[0]]} onClick={() => setAdd(n => n + 1)} />
         </div>
       </>}
       <Viewer />
@@ -79,26 +79,48 @@ export function useAdd(add, fn) {
   useEffect(() => { if (add !== last.current) { last.current = add; if (add) f.current(); } }, [add]);
 }
 
+// Перший екран для новачка: код запрошення від нас або сімейний код від своєї половинки
+function Entry() {
+  const [ok, setOk] = useState(() => !Y.available || Y.invited());
+  return ok ? <Welcome /> : <Invite onDone={() => setOk(true)} />;
+}
+function Invite({ onDone }) {
+  const [t, setT] = useState(''), [state, setState] = useState(''), [join, setJoin] = useState(false);
+  const go = async e => {
+    e.preventDefault(); const code = Y.cleanInvite(t);
+    if (!code) return setState('У запрошенні має бути 16 символів. Перевір, чи скопійовано повністю.');
+    setState('load');
+    try { if (await Y.acceptInvite(code)) onDone(); else setState('Такого запрошення немає. Перевір код.'); }
+    catch { setState('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.'); }
+  };
+  return <><form className="page welcome" onSubmit={go}>
+    <CatLamp />
+    <h1>Ласкаво просимо</h1>
+    <p className="lead">Вхід за запрошенням</p>
+    <div className="list form"><Field label="Код запрошення" value={t} onChange={e => { setT(e.target.value); setState(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={40} />
+      {state && state !== 'load' && <p className="why" role="alert">{state}</p>}</div>
+    <button className="btn main wide" disabled={!t.trim() || state === 'load'}>{state === 'load' ? 'Перевіряю…' : 'Далі'}</button>
+    <Btn kind="wide" onClick={() => setJoin(true)}>У мене є сімейний код</Btn>
+    {import.meta.env.DEV && <TestStart />}
+  </form><JoinSheet open={join} onClose={() => setJoin(false)} /></>;
+}
+
 function Welcome() {
   const h = S.get('home');
   const [f, set] = useState({ a: h?.a || '', b: h?.b || '', cat: h?.cat || '' });
-  const [join, setJoin] = useState(false);
   const on = k => e => set({ ...f, [k]: e.target.value });
-  const ok = f.a.trim() && f.b.trim() && f.cat.trim();
+  const ok = f.a.trim() && f.b.trim();
   return (
-    <form className="page welcome" onSubmit={e => { e.preventDefault(); if (!ok) return; S.put('home', { a: f.a.trim(), b: f.b.trim(), cat: f.cat.trim() }, 'home'); S.setMe('a'); }}>
+    <form className="page welcome" onSubmit={e => { e.preventDefault(); if (!ok) return; S.put('home', { a: f.a.trim(), b: f.b.trim(), cat: f.cat.trim() }, 'home'); S.setMe('a'); if (Y.invited()) Y.createFamily(); }}>
       <CatLamp />
       <h1>Ласкаво просимо</h1>
       <p className="lead">Хто тут живе?</p>
       <div className="list form">
         <Field label="Твоє імʼя" value={f.a} onChange={on('a')} maxLength={20} />
         <Field label="Імʼя другої половинки" value={f.b} onChange={on('b')} maxLength={20} />
-        <Field label="Як звати кота" value={f.cat} onChange={on('cat')} maxLength={20} />
+        <Field label="Як звати кота (якщо він є)" value={f.cat} onChange={on('cat')} maxLength={20} />
       </div>
       <button className="btn main wide" disabled={!ok}>Почати</button>
-      {Y.available && <Btn kind="wide" onClick={() => setJoin(true)}>У мене є сімейний код</Btn>}
-      {import.meta.env.DEV && <TestStart />}
-      <JoinSheet open={join} onClose={() => setJoin(false)} />
     </form>
   );
 }

@@ -20,7 +20,7 @@ const failed = () => toast('Не вдалося зберегти. Перевір
 export function Enable() {
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('');
   if (!P.supported()) return <p className="foot first">Щоб отримувати сповіщення, додай «Мурмяу» на початковий екран і відкрий його з іконки.</p>;
-  if (!getCode()) return <p className="foot first">Спершу створи або введи сімейний код у «Налаштуваннях».</p>;
+  if (!getCode()) return <p className="foot first">Спершу введи сімейний код у «Налаштуваннях».</p>;
   return <><Btn kind="wide" disabled={busy} onClick={async () => { setBusy(true); setMsg(await P.enable()); setBusy(false); }}>{busy ? 'Вмикаю…' : 'Увімкнути сповіщення'}</Btn>{msg && <p className="foot" role="status">{msg}</p>}</>;
 }
 
@@ -31,7 +31,7 @@ export default function Notify() {
   const turn = k => async on => { if (!await P.setPrefs({ [k]: { ...p[k], on } })) failed(); };
   if (!p || !P.supported() || !getCode()) return <><p className="label">Сповіщення</p><Enable /></>;
   return <>
-    {GROUPS(S.nameOf(S.other(S.getMe()))).map(([title, kinds]) => <Fragment key={title}><p className="label">Сповіщення: {title.toLowerCase()}</p><div className="list">
+    {GROUPS(S.nameOf(S.other(S.getMe()))).filter(g => g[0] !== 'Кіт' || S.hasPet()).map(([title, kinds]) => <Fragment key={title}><p className="label">Сповіщення: {title.toLowerCase()}</p><div className="list">
       {kinds.map(([k, label, about, word]) => (p[k].time
         ? <SwitchRow key={k} label={label} sub={sum(p[k])} on={p[k].on} onChange={turn(k)} onOpen={() => ed.show({ k, label, about, word, ...p[k] })} />
         : <Switch key={k} label={label} sub={about} on={p[k].on} onChange={turn(k)} />))}

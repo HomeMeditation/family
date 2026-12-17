@@ -60,3 +60,20 @@ test('події: другій людині, раз на кожну зміну, 
   await s.event({ ...m, level: 2 }); await s.event({ ...m, level: 2, need: 'hug' }); assert.equal(s.log.push, 3);
   await s.event({ ...m, id: 'mood-1-a', who: 'a' }); await s.event({ id: 'wish-1', type: 'wish', by: 'b', owner: 'b', title: 'Т', upd: t, at: t }); assert.equal(s.log.push, 3);
 }));
+
+test('котик: своїм і запрошеним так, чужим ні; стерте запрошення родини не відмикає', () => run(async () => {
+  const kv = new Map([['auth', JSON.stringify({ id: 't', exp: Date.now() + 1e9 })], ['ai-family', 'a'.repeat(24)]]), good = 'q'.repeat(16), homes = {}, invites = new Set([good]), c = x => x.repeat(24);
+  const env = { FB_PROJECT: 'p', ORIGINS: 'https://x.test', KV: { get: async (k, t) => { const v = kv.get(k) ?? null; return v && t === 'json' ? JSON.parse(v) : v; }, put: async (k, v) => kv.set(k, v) } };
+  globalThis.fetch = async u => {
+    const [, fam] = String(u).match(/families\/(\w+)\/records\/home$/) || [], [, inv] = String(u).match(/invites\/(\w+)$/) || [];
+    if (inv) return invites.has(inv) ? Response.json({ fields: {} }) : new Response('', { status: 404 });
+    return fam in homes ? Response.json({ fields: { json: { stringValue: '{}' }, ...(homes[fam] && { pass: { stringValue: homes[fam] } }) } }) : new Response('', { status: 404 });
+  };
+  const hi = async code => (await worker.fetch(new Request('https://w.test/hello', { method: 'POST', headers: { Origin: 'https://x.test' }, body: JSON.stringify({ code }) }), env)).status;
+  assert.equal(await hi(c('a')), 200); assert.equal(await hi(c('b')), 404);
+  homes[c('c')] = ''; homes[c('d')] = 'z'.repeat(16); homes[c('e')] = '../x'; for (const x of 'cde') assert.equal(await hi(c(x)), 403);
+  for (const x of 'fgh') { homes[c(x)] = good; assert.equal(await hi(c(x)), 200); }
+  homes[c('i')] = good; assert.equal(await hi(c('i')), 403);                       // четверта за тим самим запрошенням
+  invites.clear(); homes[c('f')] = ''; assert.equal(await hi(c('f')), 200);        // запрошення стерто, котик лишився
+  assert.equal(await hi(c('i')), 403); assert.equal(kv.get('ai-family'), c('a'));
+}));

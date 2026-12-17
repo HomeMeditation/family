@@ -40,11 +40,14 @@ const take = async (v, docs) => { for (const d of docs) { const x = await unseal
 
 async function pass() {
   const v = await space(), { F, db } = await limit(connect()), col = F.collection(db, 'families', v.id, 'records');
-  const write = async (id, upd, data) => limit(F.setDoc(F.doc(col, id), { json: await seal(v.aes, id, data), upd, srv: F.serverTimestamp() }));
+  const write = async (id, upd, data, more) => limit(F.setDoc(F.doc(col, id), { json: await seal(v.aes, id, data), upd, srv: F.serverTimestamp(), ...more }));
   const since = +ls.getItem(CURSOR) || 0;
   const got = await limit(F.getDocsFromServer(F.query(col, F.where('srv', '>', F.Timestamp.fromMillis(since)))));
   await take(v, got.docs);
   const max = Math.max(since, ...got.docs.map(d => d.data().srv?.toMillis() || 0));
+  // Запис look іде першим: нове сховище база приймає лише з кодом родини (firestore.rules). Одразу ж переписуємо його без коду, щоб не лишалося сліду, чиє воно.
+  const look = ls.getItem(LOOK), m = T.getMode();
+  if (look !== m) { if (!look) await write('look', Date.now(), { mode: m }, { pass: getCode() }); await write('look', Date.now(), { mode: m }); ls.setItem(LOOK, m); }
   for (const g of await AI.gone()) { await write(g.id, g.upd, { id: g.id, upd: g.upd, del: true }); await AI.sent(g.id, g.upd, true); }
   for (const x of await AI.chats()) {
     if (x.cloud === x.upd) continue;
@@ -54,7 +57,6 @@ async function pass() {
     if (list.length) await write(x.id, x.upd, { id: x.id, upd: x.upd, list });
     await AI.sent(x.id, x.upd);
   }
-  if (ls.getItem(LOOK) !== T.getMode()) { const m = T.getMode(); await write('look', Date.now(), { mode: m }); ls.setItem(LOOK, m); }
   if (v.k === key()) ls.setItem(CURSOR, max);
 }
 // Одночасно йде лише один обмін; зміни, що з'явилися під час нього, підуть наступним

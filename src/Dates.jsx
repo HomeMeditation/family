@@ -86,8 +86,8 @@ function Edit({ item, open, onClose }) {
   const born = isBirthday(f), now = new Date().getFullYear(), y = +f?.year, bad = !!f?.year && (f.year.length === 4 ? y < 1900 || y > now : true), ok = !!f?.title.trim() && !!f.date && !(f.yearly && bad);
   const save = () => { S.put('date', { title: f.title.trim(), date: f.date, yearly: f.yearly, year: f.yearly && y ? y : 0, who: born && f.who !== 'other' ? f.who || '' : '', whose: born && f.who === 'other' ? f.whose.trim() : '' }, item.id); onClose(); };
   return <Sheet open={open} title={item?.id ? 'Важлива дата' : 'Нова дата'} onClose={onClose} onSave={save} canSave={ok}>{f && <>
-    {!item.id && <Chips label="Підказки" value={f.title} options={IDEAS.map(t => [t, t])} onChange={title => set({ ...f, title })} />}
-    {born && <><p className="label">Чий</p><Chips label="Чий день народження" value={f.who} options={[...[...S.pair(), 'cat'].map(w => [w, S.nameOf(w)]), ['other', 'Інше імʼя']]} onChange={who => set({ ...f, who })} /></>}
+    {!item.id && <Chips label="Підказки" value={f.title} options={IDEAS.filter(t => S.hasPet() || !/котик/.test(t)).map(t => [t, t])} onChange={title => set({ ...f, title })} />}
+    {born && <><p className="label">Чий</p><Chips label="Чий день народження" value={f.who} options={[...[...S.pair(), ...(S.hasPet() ? ['cat'] : [])].map(w => [w, S.nameOf(w)]), ['other', 'Інше імʼя']]} onChange={who => set({ ...f, who })} /></>}
     <div className="list form">
       {born && f.who === 'other' && <Field label="Імʼя" value={f.whose} maxLength={40} onChange={e => set({ ...f, whose: e.target.value })} />}
       <Field label="Що за день" value={f.title} maxLength={80} onChange={e => set({ ...f, title: e.target.value })} />

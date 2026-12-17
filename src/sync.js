@@ -2,13 +2,15 @@
 // а незбережені в базі зміни чекають у черзі й відправляються, щойно з'явиться зв'язок.
 import * as S from './store.js';
 import { config } from './firebase.js';
-import { announce } from './push.js';
+import { announce, hello } from './push.js';
 import * as Pics from './pics.js';
 
-const ls = globalThis.localStorage, CODE = 'family-code', CURSOR = 'family-cursor';
+const ls = globalThis.localStorage, CODE = 'family-code', CURSOR = 'family-cursor', INVITE = 'family-invite';
 const ABC = 'abcdefghijkmnpqrstuvwxyz23456789';
 export const newCode = () => [...crypto.getRandomValues(new Uint8Array(24))].map(n => ABC[n % 32]).join('');
 export const cleanCode = t => { const c = t.toLowerCase().replace(/[^a-z0-9]/g, ''); return /^[a-z2-9]{24}$/.test(c) ? c : null; };
+// Запрошення коротше за сімейний код, щоб їх не плутати
+export const cleanInvite = t => { const c = t.toLowerCase().replace(/[^a-z0-9]/g, ''); return /^[a-z2-9]{16}$/.test(c) ? c : null; };
 export const prettyCode = c => c.match(/.{4}/g).join('-');
 
 export const available = !!config;
@@ -58,7 +60,8 @@ export async function flush() {
   busy = true;
   const { F, db } = api;
   try {
-    for (const id of S.dirty()) {
+    const pass = ls.getItem(INVITE);
+    for (const id of S.dirty().sort((a, b) => (b === 'home') - (a === 'home'))) {      // home першим: з нього починається родина в базі
       const mine = S.all()[id];
       if (!mine) { S.clean(id); continue; }
       const full = await Pics.whole(mine); if (!full) continue;
@@ -66,15 +69,22 @@ export async function flush() {
       const newer = await limit(F.runTransaction(db, async t => {
         const cur = await t.get(ref);
         if (cur.exists() && cur.data().upd >= mine.upd) return decode(cur);
-        t.set(ref, { json: JSON.stringify(full), upd: mine.upd, srv: F.serverTimestamp() });
+        t.set(ref, { json: JSON.stringify(full), upd: mine.upd, srv: F.serverTimestamp(), ...(id === 'home' && pass && { pass }) });
         return null;
       }));
-      if (newer) S.merge(await Pics.absorb([newer])); else announce(mine);
+      if (newer) S.merge(await Pics.absorb([newer])); else { announce(mine); if (id === 'home' && pass) hello(); }
       S.clean(id, mine.upd);
     }
   } catch { if (navigator.onLine === false) setStatus('offline'); } finally { busy = false; }
 }
 
+// Вхід: новачок спершу вводить код запрошення, і лише тоді може створити свою родину (firestore.rules)
+export const invited = () => !!ls?.getItem(INVITE);
+export async function acceptInvite(code) {
+  const { F, db } = await connect();
+  if (!(await limit(F.getDocFromServer(F.doc(db, 'invites', code)))).exists()) return false;
+  ls.setItem(INVITE, code); return true;
+}
 export function createFamily() {
   ls.setItem(CODE, newCode()); ls.removeItem(CURSOR);
   S.dirtyAll(); start();

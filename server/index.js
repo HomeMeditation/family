@@ -3,9 +3,8 @@
 import { eventMessages, reminders, due, local, soon, timed, MEAL_GAP } from './messages.js';
 import { MEALS, clean } from './prefs.js';
 import { send, goodEndpoint } from './webpush.js';
-import { ask } from './ai.js';
+import { ask, stranger } from './ai.js';
 import { cook } from './cook.js';
-import { advise } from './advise.js';
 
 const CODE = /^[a-z2-9]{24}$/;
 const hash = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -23,11 +22,18 @@ async function token(env) {
 }
 const decode = d => { try { return JSON.parse(d.fields.json.stringValue); } catch { return null; } };
 const root = env => `projects/${env.FB_PROJECT}/databases/(default)/documents`;
-async function record(env, code, id) {
-  const r = await fetch(`https://firestore.googleapis.com/v1/${root(env)}/families/${code}/records/${encodeURIComponent(id)}`, { headers: { Authorization: 'Bearer ' + await token(env) } });
+async function doc(env, path) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/${root(env)}/${path}`, { headers: { Authorization: 'Bearer ' + await token(env) } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('firestore ' + r.status);
-  return decode(await r.json());
+  return r.json();
+}
+async function record(env, code, id) { const d = await doc(env, `families/${code}/records/${encodeURIComponent(id)}`); return d && decode(d); }
+// Чи є така родина і чи справжнє запрошення, за яким її створено
+async function family(env, code) {
+  const d = await doc(env, `families/${code}/records/home`); if (!d) return null;
+  const pass = d.fields?.pass?.stringValue || '';
+  return { invite: /^[a-z2-9]{16}$/.test(pass) && await doc(env, 'invites/' + pass) ? pass : '' };
 }
 // Назва запису починається з виду (task-, care-, feed-), тож читаємо лише потрібне.
 async function range(env, code, from, to) {
@@ -77,9 +83,10 @@ async function push(env, s, { title, body, tab, kind, tag = kind }) {
 
 async function handle(path, b, env) {
   if (!CODE.test(b.code || '')) return [400, 'bad_code'];
-  if (path === '/ask') return ask(b, env, () => record(env, b.code, 'home'));
-  if (path === '/cook') return cook(b, env, () => record(env, b.code, 'home'));
-  if (path === '/advise') return advise(b, env, () => record(env, b.code, 'home'));
+  const who = () => family(env, b.code);
+  if (path === '/ask') return ask(b, env, who);
+  if (path === '/cook') return cook(b, env, who);
+  if (path === '/hello') return await env.KV.get('ai-family') ? await stranger(b, env, who) || [200, 'ok'] : [200, 'skip'];
   if (path === '/event') {
     if (typeof b.id !== 'string' || !/^[\w-]{1,80}$/.test(b.id)) return [400, 'bad_id'];
     const to = await subs(env, `sub:${b.code}:`);
@@ -121,7 +128,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     if (req.method !== 'POST') return new Response('method', { status: 405, headers });
     const path = new URL(req.url).pathname;
-    let b; try { const t = await req.text(); if (t.length > (path === '/advise' ? 16000 : 4000) && path !== '/ask') throw 0; if (t.length > 9e6) return new Response('big', { status: 413, headers }); b = JSON.parse(t); if (!b || typeof b !== 'object') throw 0; } catch { return new Response('bad_json', { status: 400, headers }); }
+    let b; try { const t = await req.text(); if (t.length > 4000 && path !== '/ask') throw 0; if (t.length > 9e6) return new Response('big', { status: 413, headers }); b = JSON.parse(t); if (!b || typeof b !== 'object') throw 0; } catch { return new Response('bad_json', { status: 400, headers }); }
     try { const [status, out, type] = await handle(path, b, env); return new Response(out, { status, headers: type ? { ...headers, 'Content-Type': type } : headers }); }
     catch (e) { console.log(String(e)); return new Response('error', { status: 500, headers }); }
   },

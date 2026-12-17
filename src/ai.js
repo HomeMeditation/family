@@ -53,7 +53,7 @@ export function build(list) {
   const recent = ok.slice(-16);
   while (recent.length && recent[0].who !== 'me') recent.shift();
   // Малюнок помічника показуємо моделі як вкладення останнього запитання: у своїх репліках вона приймає лише текст.
-  return recent.map(m => ({ type: m.who === 'me' ? 'user_input' : 'model_output', content: [{ type: 'text', text: m.text || (m.who === 'me' ? 'Фото' : 'Малюнок готовий') }, (m === pic && m.who === 'me') || (m === last && pic?.who === 'ai') ? b64(pic.img) : null].filter(Boolean) }));
+  return recent.map(m => ({ type: m.who === 'me' ? 'user_input' : 'model_output', content: [{ type: 'text', text: [m.text, m.ctx, m.ideas && '```ideas\n' + JSON.stringify(m.ideas) + '\n```'].filter(Boolean).join('\n') || (m.who === 'me' ? 'Фото' : 'Малюнок готовий') }, (m === pic && m.who === 'me') || (m === last && pic?.who === 'ai') ? b64(pic.img) : null].filter(Boolean) }));
 }
 // Текст чи малюнок. Звичайні запитання без фото йдуть одразу у відповідь; решту визначає Gemini за самим текстом, фото туди не йде.
 const DRAWISH = /нама(л|рю)|(^|[^а-яіїєґ])малю|картин|зобра[жз]|згенер|візуал|ескіз|постер|листівк|логотип|аватар|іконк|шпалер|побачити|покаж|вигляда|draw|picture|image/i;
@@ -61,8 +61,10 @@ const NEW = /(^|[^а-яіїєґ])(намалюй|малюй|згенеруй|з�
 export const maybeDraw = list => !!list.at(-1).text && (!!lastPic(list) || DRAWISH.test(list.at(-1).text));
 export const guess = list => { const t = list.at(-1).text || '', pic = !!lastPic(list); return pic && EDIT.test(t) ? { mode: 'edit', prompt: '', photo: true } : NEW.test(t) ? { mode: 'new', prompt: '', photo: !!list.at(-1).img } : { mode: 'talk' }; };
 export const words = list => build(list.map(m => (m.img ? { ...m, img: undefined, text: `${m.text || ''} ${m.who === 'me' ? '[photo]' : '[picture]'}`.trim() } : m)));
-// Рецепт модель дописує окремим блоком; ховаємо його й показуємо кнопки.
-export function parse(res) {
+// Рецепт чи поради для двох модель дописує окремим блоком; ховаємо його й показуємо кнопки.
+// own — категорія, яку вибрала людина: чужих назв категорій від моделі не беремо.
+const line = (x, n) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+export function parse(res, own = '') {
   const parts = (res.steps || []).filter(s => s.type === 'model_output').flatMap(s => s.content || []);
   const raw = parts.filter(p => p.type === 'text').map(p => p.text).join('').trim(), pic = parts.findLast(p => p.type === 'image' && p.data);
   let recipe = null;
@@ -73,11 +75,17 @@ export function parse(res) {
     const steps = Array.isArray(r.steps) ? r.steps.map(s).filter(Boolean).join('\n') : s(r.steps);
     if (s(r.title) && ing.length) recipe = { title: s(r.title).slice(0, 120), ing, steps, link: '', en: false };
   } catch { /* відповідь лишається звичайним текстом */ }
-  return { text: raw.replace(/```recipe[\s\S]*?(```|$)/, '').replace(/(^|[\s(«])\*(?=[^\s*])([^*\n]+)\*(?!\*)/g, '$1$2').trim(), recipe, img: pic ? `data:${pic.mime_type || 'image/png'};base64,${pic.data}` : undefined };
+  let ideas = null;
+  const n = /```ideas\s*([\s\S]*?)```/.exec(raw);
+  if (n) try {
+    ideas = JSON.parse(n[1]).map(x => ({ title: line(x?.title, 120).replace(/^[«"“]+(.*?)[»"”]+$/, '$1'), orig: line(x?.orig, 120), year: x?.year > 1900 && x.year < 2100 ? Math.floor(x.year) : 0, cat: ['cinema', 'game', 'draw'].includes(x?.cat) ? x.cat : own, why: line(x?.why, 300) }))
+      .filter(x => x.title).slice(0, 6).map(x => (x.orig.toLowerCase() === x.title.toLowerCase() ? { ...x, orig: '' } : x));
+  } catch { ideas = null; }
+  return { ...(ideas?.length ? { ideas } : /```ideas/.test(raw) && { broken: true }), text: raw.replace(/```(recipe|ideas)[\s\S]*?(```|$)/g, '').replace(/(^|[\s(«])\*(?=[^\s*])([^*\n]+)\*(?!\*)/g, '$1$2').trim(), recipe, img: pic ? `data:${pic.mime_type || 'image/png'};base64,${pic.data}` : undefined };
 }
 
 const WHY = {
-  no_key: 'Котика ще не підключено.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.', not_yours: 'Котик підключений до іншої сімʼї.',
+  no_key: 'Котика ще не підключено.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.', not_yours: 'Котик відповідає лише запрошеним родинам.',
   busy: 'У Google зараз велика черга. Спробуй за хвилину.',
   quota: 'Ліміт Gemini на зараз вичерпано. Спробуй пізніше.', no_draw: 'Малювання ще не підключено. Розмовляти вже можна.', hungry: 'Щоб він знову малював, його треба погодувати. А поговорити він може й голодний.', key: 'Google не приймає ключ. Його треба оновити.',
   blocked: 'На це Gemini не відповідає. Спробуй сказати інакше.', big: 'Фото завелике. Спробуй інше.',
@@ -85,16 +93,19 @@ const WHY = {
 const post = (body, signal) => fetch(SERVER + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body: JSON.stringify({ code: getCode(), ...body }) });
 // plan — уже відоме рішення (для повтору); onPlan повідомляє, що почалося: розмова чи малюнок
 export async function ask(list, plan, onPlan = () => {}) {
-  if (!getCode()) return { err: 'Спершу створи сімейний код у «Налаштуваннях».' };
+  if (!getCode()) return { err: 'Спершу введи сімейний код у «Налаштуваннях».' };
   const stop = new AbortController(), h = setTimeout(() => stop.abort(), 140000);
   try {
+    const tips = list.findLast(m => m.ctx);
+    if (!plan && list.at(-1).ctx) plan = { mode: 'talk' };
     if (!plan && maybeDraw(list)) { const r = await post({ route: true, input: words(list) }, stop.signal); plan = r.ok ? await r.json().catch(() => null) : null; plan ||= guess(list); }
     plan ||= { mode: 'talk' };
     const draw = plan.mode !== 'talk';
     onPlan(plan);
-    const r = await post({ draw, ...(draw ? { plan } : { form: formOf(getMe()) }), input: build(list) }, stop.signal);
+    const r = await post({ draw, ...(draw ? { plan } : { form: formOf(getMe()), tips: !!tips }), input: build(list) }, stop.signal);
     if (!r.ok) { const w = await r.text(); return { err: WHY[w] || 'Котик не відповів. Спробуй ще раз.', plan, ...(w === 'hungry' && { hungry: true }) }; }
-    const a = parse(await r.json());
+    const { broken, ...a } = parse(await r.json(), tips?.cat);
+    if (broken) return { err: 'Котик заплутався в порадах. Спробуй ще раз.', plan };
     return a.text || a.img || a.recipe ? a : { err: WHY.blocked };
   } catch (e) { return { err: e.name === 'AbortError' ? 'Gemini думає задовго. Спробуй ще раз.' : 'Немає звʼязку. Перевір інтернет.', plan }; }
   finally { clearTimeout(h); }

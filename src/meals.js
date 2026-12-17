@@ -26,9 +26,9 @@ export async function find(q) {
   return { list: r.map(x => x.d), ok: strong(r) };
 }
 
-const WHY = { not_yours: 'Котик підключений до іншої сімʼї.', quota: 'Ліміт Gemini на зараз вичерпано. Спробуй пізніше.', busy: 'У Google зараз велика черга. Спробуй за хвилину.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.' };
+const WHY = { not_yours: 'Котик відповідає лише запрошеним родинам.', quota: 'Ліміт Gemini на зараз вичерпано. Спробуй пізніше.', busy: 'У Google зараз велика черга. Спробуй за хвилину.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.' };
 async function cook(body) {
-  const code = getCode(); if (!code) throw new Error('Спершу створи сімейний код у «Налаштуваннях».');
+  const code = getCode(); if (!code) throw new Error('Спершу введи сімейний код у «Налаштуваннях».');
   let r; try { r = await fetch(SERVER + '/cook', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(90000), body: JSON.stringify({ code, ...body }) }); } catch { throw new Error('Немає звʼязку. Перевір інтернет.'); }
   if (!r.ok) throw new Error(WHY[await r.text()] || 'Котик не впорався. Спробуй ще раз.');
   return r.json();

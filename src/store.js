@@ -65,6 +65,8 @@ export const isSure = () => sure;
 export function setMe(w) { if (sure) return; me = w; sure = true; ls?.setItem(ME, JSON.stringify(w)); ls?.setItem(SURE, '1'); version++; subs.forEach(f => f()); }
 export const other = w => (w === 'a' ? 'b' : 'a');
 export const home = () => get('home') || { a: 'Я', b: 'Ми', cat: 'Кіт' };
+// Улюбленець необовʼязковий: без імені немає ні вкладки, ні картки, ні сповіщень про нього
+export const hasPet = () => !!home().cat;
 export const nameOf = w => home()[w] || '';
 // Як котикові звертатися: 'm' — він, 'f' — вона. Вибирає сама людина, за іменем не вгадуємо.
 export const formOf = w => get('form-' + w)?.form || '';

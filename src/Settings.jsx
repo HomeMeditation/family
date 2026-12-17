@@ -18,7 +18,7 @@ function Body() {
   const [f, set] = useState(() => { const { a, b, cat } = S.home(); return { a, b, cat }; });
   const file = useRef(null);
   const [mode, setMode] = useState(T.getMode), [sound, setSound] = useState(Sound.isOn);
-  const on = k => e => { const v = e.target.value; set({ ...f, [k]: v }); if (v.trim()) S.patch('home', { [k]: v.trim() }); };
+  const on = k => e => { const v = e.target.value; set({ ...f, [k]: v }); if (v.trim() || k === 'cat') S.patch('home', { [k]: v.trim() }); };
   const save = async () => {
     const fl = new File([JSON.stringify({ app: 'family', records: await Pics.wholeAll(S.all()) })], `murmyau-${S.iso()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [fl] })) { try { await navigator.share({ files: [fl] }); } catch { /* скасовано */ } return; }
@@ -30,7 +30,7 @@ function Body() {
     <p className="label">Цей телефон</p>
     <div className="list form">
       {S.pair().map(w => <Field key={w} label={S.roleOf(w)} value={f[w]} onChange={on(w)} maxLength={20} />)}
-      <Field label="Кіт" value={f.cat} onChange={on('cat')} maxLength={20} />
+      <Field label="Кіт (якщо він є)" value={f.cat} onChange={on('cat')} maxLength={20} />
     </div>
     <p className="foot">Телефон закріплено: {S.nameOf(S.getMe())}.</p>
     <p className="label">Як котикові до тебе звертатися</p>
@@ -66,7 +66,7 @@ function Family() {
       <div className="list form"><div className="field code"><label>Сімейний код</label><p>{Y.prettyCode(code)}</p></div></div>
       <p className="foot" role="status">{Y.getStatus() === 'ok' && waiting ? 'Відправляю зміни…' : STATUS[Y.getStatus()]}. Хто знає код, бачить усі записи, тож не показуй його стороннім.</p>
       <Btn kind="wide" onClick={share}>Надіслати код</Btn>
-    </> : <div className="two"><Btn kind="main" onClick={Y.createFamily}>Створити код</Btn><Btn onClick={() => setJoin(true)}>Ввести код</Btn></div>}
+    </> : <>{Y.invited() ? <div className="two"><Btn kind="main" onClick={Y.createFamily}>Створити код</Btn><Btn onClick={() => setJoin(true)}>Ввести код</Btn></div> : <Btn kind="main wide" onClick={() => setJoin(true)}>Ввести код</Btn>}<p className="foot">Синхронізація працює лише для запрошених. Без коду все лишається на цьому телефоні.</p></>}
     <JoinSheet open={join} onClose={() => setJoin(false)} warn />
   </>;
 }

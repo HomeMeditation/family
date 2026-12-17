@@ -8,6 +8,7 @@ import { Time } from './Notify.jsx';
 import { useAdd } from './App.jsx';
 import { HistoryButton, HistorySheet } from './History.jsx';
 import { Advice, CatGrid } from './Us.jsx';
+import Assistant from './Assistant.jsx';
 import * as U from './us.js';
 import { play } from './sound.js';
 
@@ -40,7 +41,7 @@ export default function Tasks({ sub, add }) {
     {done.length > 0 && <Group title="Зроблено сьогодні"><AnimatePresence initial={false}>{done.map(row)}</AnimatePresence></Group>}
     <HistorySheet open={past} onClose={() => setPast(false)} head={kinds} part={kind} items={was} at={S.doneAt} row={row} empty={kind === 'us' ? 'Тут зберуться ваші кіновечори, ігри й усе, що було разом.' : 'Тут зберуться зроблені справи.'} />
     <Edit key={ed.key} item={ed.item} open={ed.open} onClose={ed.close} />
-    <Advice open={advice} onClose={() => setAdvice(false)} />
+    <Assistant open={advice} onClose={() => setAdvice(false)} start={ask => <Advice onAsk={ask} />} />
   </>;
 }
 
@@ -49,7 +50,7 @@ function Edit({ item, open, onClose }) {
   const ok = !!f?.title.trim();
   const save = () => { S.put('task', { title: f.title.trim(), date: f.date, time: f.date && f.time || '', who: us ? 'both' : f.who, kind: f.kind, cat: us ? f.cat || '' : '', note: f.note.trim(), done: !!f.done }, item.id); onClose(); };
   return <Sheet open={open} title={us ? (item?.id ? 'Ідея' : 'Нова ідея') : item?.id ? 'Справа' : 'Нова справа'} onClose={onClose} onSave={save} canSave={ok}>{f && <>
-    {us && <CatGrid add value={f.cat || ''} onChange={cat => set(p => ({ ...p, cat }))} />}
+    {us && <CatGrid value={f.cat || ''} onChange={cat => set(p => ({ ...p, cat }))} />}
     <div className="list form">
       <Field label={us ? 'Назва' : 'Що зробити'} value={f.title} maxLength={120} autoFocus={!item.id && !us} onChange={e => set({ ...f, title: e.target.value })} />
       <DateField label="Коли (необовʼязково)" optional value={f.date} onChange={date => set(p => ({ ...p, date }))} />

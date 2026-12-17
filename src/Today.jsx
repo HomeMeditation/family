@@ -26,7 +26,7 @@ export default function Today({ go }) {
   const tasks = S.list('task').filter(t => !t.done && t.date && (t.kind === 'us' ? t.date === today : S.daysTo(t.date) <= 0)).sort(S.byWhen);
   const ideas = S.list('task').filter(t => !t.done && t.kind === 'us');
   const shop = S.list('shop').filter(x => !x.done), photo = S.get('cat-photo');
-  const fed = lastFeed(), care = dueCare(7);
+  const fed = lastFeed(), care = S.hasPet() ? dueCare(7) : [];
   const levels = [mine, yours].filter(Boolean).map(m => m.level), avg = levels.length ? Math.round(levels.reduce((a, b) => a + b) / levels.length) : 0;
   const tired = levels.length === 2 && Math.max(...levels) <= 2;
   const setMood = level => S.put('mood', { level, date: today, who: me }, moodId(today, me));
@@ -52,12 +52,12 @@ export default function Today({ go }) {
     <YearAgo onOpen={day => setSheet('cal ' + day)} />
 
     <div className="bento">
-      <section className={'card cat-card' + (photo ? ' has-photo' : '')}>
+      {S.hasPet() && <section className={'card cat-card' + (photo ? ' has-photo' : '')}>
         <button type="button" className="cat-open" onClick={() => go('cat')} aria-label={`${S.home().cat}: відкрити`}>{photo ? <img src={photo.src} alt="" /> : <span className="cat-ph"><Cat aria-hidden="true" /></span>}</button>
         <h2>{S.home().cat}</h2>
         <p>{fed ? `Їжа о ${S.time(fed.at)}, ${S.nameOf(fed.by)}` : 'Миска ще порожня'}</p>
         <Btn kind="main small" onClick={feed}>Погодовано</Btn>
-      </section>
+      </section>}
       <button type="button" className="card tile sage" onClick={() => go('food', 'shop')}><ShoppingBasket aria-hidden="true" /><b>{shop.length || 'Порожньо'}</b><span>у списку покупок</span></button>
       <button type="button" className="card tile peach" onClick={() => go('tasks', 'us')}><Sparkles aria-hidden="true" /><b className="idea">{ideas[0]?.title || 'Придумати щось'}</b><span>для нас двох</span></button>
     </div>
