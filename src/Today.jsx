@@ -7,6 +7,7 @@ import { feed, lastFeed, dueCare } from './CatPage.jsx';
 import { toggleTask } from './Tasks.jsx';
 import { catName } from './us.js';
 import { play } from './sound.js';
+import { live } from './cat-life.js';
 import Settings from './Settings.jsx';
 import CatLamp from './CatLamp.jsx';
 import CatFace from './CatFace.jsx';
@@ -20,12 +21,23 @@ export const moodId = (d, w) => `mood-${d}-${w}`;
 
 const HOME = [['Вдома тихо', 5], ['Сьогодні потрібні обійми', 1], ['Вдома трохи хмарно', 2], ['Вдома хочеться чаю', 3], ['Вдома тепло', 4], ['Вдома сонячно', 5]];
 
-// Котика можна погладити: він муркоче й частіше дихає. Поки муркоче, новий дотик звуків не накладає.
+// Котик переважно спить, а зрідка ворушиться (cat-life.js). Коли відкрити застосунок або повернутися за хвилину й пізніше, він гляне на вас.
+// Його можна погладити: муркоче й мружиться. Поки муркоче, новий дотик звуків не накладає.
+let greet = true, leftAt = 0;
 function PetCat() {
-  const [purr, setPurr] = useState(false), t = useRef();
+  const [purr, setPurr] = useState(false), [pose, setPose] = useState(''), [shown, setShown] = useState(!document.hidden), t = useRef();
   useEffect(() => () => clearTimeout(t.current), []);
-  const pet = () => { if (purr) return; play('purr'); setPurr(true); t.current = setTimeout(() => setPurr(false), 1920); };
-  return <button type="button" className={'pet' + (purr ? ' purr' : '')} aria-label="Погладити котика" onClick={pet}><CatLamp /></button>;
+  useEffect(() => {
+    const on = () => { if (document.hidden) leftAt = Date.now(); else if (leftAt && Date.now() - leftAt > 60000) greet = true; setShown(!document.hidden); };
+    document.addEventListener('visibilitychange', on);
+    return () => document.removeEventListener('visibilitychange', on);
+  }, []);
+  useEffect(() => {
+    if (purr || !shown || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    return live(setPose, { hello: greet, onHello: () => { greet = false; } });
+  }, [purr, shown]);
+  const pet = () => { if (purr) return; greet = false; play('purr'); setPurr(true); t.current = setTimeout(() => setPurr(false), 1920); };
+  return <button type="button" className={'pet' + (purr ? ' purr' : '')} aria-label="Погладити котика" onClick={pet}><CatLamp pose={purr ? 'happy' : pose} /></button>;
 }
 
 export default function Today({ go }) {
