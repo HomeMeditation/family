@@ -333,3 +333,6 @@ html.locked .toast-wrap { bottom: calc(var(--bar-y) + 128px + var(--kb, 0px)); }
 .field [data-empty]:not(:focus) { color: transparent; }
 .field:has([data-empty]:not(:focus))::after { content: 'Не вибрано'; position: absolute; left: 16px; bottom: 12px; font-size: max(16px, 1rem); line-height: 1.4; color: var(--text2); pointer-events: none; }
 .tools-top { display: flex; gap: 10px; } .cooked { display: grid; margin-top: 18px; }
+/* Покупки: олівець і смітник у рядку */
+.row-tools { flex: none; display: flex; padding-right: 6px; } .row-tools button { width: 44px; min-height: 52px; display: grid; place-items: center; color: var(--text3); border-radius: 14px; } .row-tools button:active { background: var(--fill2); } .row-tools svg { width: 19px; height: 19px; stroke-width: 1.8; }
+.row-title .has { display: inline-block; width: 14px; height: 14px; margin-left: 6px; vertical-align: -1px; color: var(--text3); } .btn.wide.below { margin-bottom: 12px; }

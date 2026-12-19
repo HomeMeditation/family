@@ -65,3 +65,10 @@ test('власник телефону перший, підписи за вибо
   const keep = Object.values(S.all()); S.replaceAll(keep); assert.ok(!S.isSure());
   S.setMe('a'); assert.deepEqual(S.pair(), ['a', 'b']); assert.equal(S.roleOf('a'), 'Хлопчик');
 });
+test('покупка з фото: видалення, повернення й купити знову', () => {
+  S.put('pic', {}, 'pic-x'); const id = S.put('shop', { title: 'Чай', done: false, note: 'зелений', link: '', pic: 'pic-x' });
+  S.removeAll([id]); assert.ok(S.all()['pic-x'].del); S.bringBack([id]); assert.equal(S.get(id).note, 'зелений'); assert.ok(!S.all()['pic-x'].del);
+  S.patch(id, { done: true, doneAt: Date.now() }); S.shopAgain(S.get(id)); S.shopAgain(S.get(id));
+  const again = S.list('shop').filter(x => x.title === 'Чай' && !x.done); assert.equal(again.length, 1); assert.equal(again[0].pic, 'pic-x');
+  S.removeAll([again[0].id]); assert.ok(!S.all()['pic-x'].del, 'фото ще потрібне купленому');
+});

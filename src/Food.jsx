@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
-import { Cat, Search, Trash2 } from 'lucide-react';
+import { Cat, Paperclip, Pencil, Search, Trash2 } from 'lucide-react';
 import * as S from './store.js';
 import * as M from './meals.js';
 import { SURE, rank, words } from './search.js';
-import { Btn, CheckBtn, Chips, DoBtn, Empty, Field, Group, Row, Seg, Sheet, del, toast, useEditor } from './ui.jsx';
+import { Btn, CheckBtn, Chips, DoBtn, Empty, Field, Group, Row, Seg, Sheet, del, toast, url, useEditor } from './ui.jsx';
+import { PhotoPick, usePhoto } from './Photo.jsx';
 import { useAdd } from './App.jsx';
 import { play } from './sound.js';
 import { HistoryButton, HistorySheet } from './History.jsx';
@@ -21,27 +22,47 @@ export default function Food({ sub, add }) {
     {parts}
     {seg === 'shop' ? <Shop input={input} /> : <Recipes ed={ed} setEdit={setEdit} view={view} setView={setView} />}
     <HistorySheet open={past} onClose={() => setPast(false)} head={parts} part={seg} {...(seg === 'shop'
-      ? { items: S.list('shop').filter(x => x.done), at: S.doneAt, empty: tr('Відмічай куплене, і воно збережеться тут.'), row: x => <Row key={x.id} title={x.title} right={<Again title={x.title} />} /> }
+      ? { items: S.list('shop').filter(x => x.done), at: S.doneAt, empty: tr('Відмічай куплене, і воно збережеться тут.'), row: x => <Row key={x.id} title={x.title} right={<Again item={x} />} /> }
       : { items: S.list('cooked'), at: c => c.at, empty: tr('Відкрий рецепт і натисни «Приготовано», страва збережеться тут.'), row: c => { const r = S.get(c.recipe); return <Row key={c.id} title={r?.title || c.title} icon={r?.img ? <img src={r.img + '/small'} alt="" /> : null} chevron={!!r} onClick={r ? () => { setPast(false); setView(r); } : undefined} />; } })} />
   </>;
 }
 
 // Купити те саме ще раз
-const Again = ({ title }) => { const on = S.inShop([title]); return <button type="button" className="link quiet" aria-label={on ? tr`${title}: вже у списку` : tr`Знову у список: ${title}`} disabled={on} onClick={() => S.addShop([title])}>{on ? tr('У списку') : tr('Знову')}</button>; };
+const Again = ({ item, title = item.title }) => { const on = S.inShop([title]); return <button type="button" className="link quiet" aria-label={on ? tr`${title}: вже у списку` : tr`Знову у список: ${title}`} disabled={on} onClick={() => S.shopAgain(item)}>{on ? tr('У списку') : tr('Знову')}</button>; };
 
 function Shop({ input }) {
-  const [t, setT] = useState('');
+  const [t, setT] = useState(''), ed = useEditor();
   const all = S.list('shop'), open = all.filter(x => !x.done), done = all.filter(S.justDone);
   const submit = e => { e.preventDefault(); if (!t.trim()) return; if (!S.addShop(t.split(','))) toast(tr('Це вже є у списку')); setT(''); };
   // Куплене лише сходить зі списку й лишається в історії, некуплене видаляється
-  const clear = (what, text) => { what.forEach(x => (x.done ? S.patch(x.id, { off: true }) : S.remove(x.id))); toast(text, () => what.forEach(x => S.patch(x.id, { off: false }))); };
-  const row = x => <Row key={x.id} title={x.title} done={x.done} lead={<CheckBtn on={x.done} label={x.title} onClick={() => { S.patch(x.id, { done: !x.done, doneAt: Date.now(), off: false }); if (!x.done) play('pop'); }} />}
-    right={<button type="button" className="link quiet" aria-label={tr`Видалити: ${x.title}`} onClick={() => (x.done ? clear([x], tr('Прибрано')) : del(x.id))}>{tr('Прибрати')}</button>} />;
+  const clear = (what, text) => { what.forEach(x => (x.done ? S.patch(x.id, { off: true }) : S.removeAll([x.id]))); toast(text, () => S.bringBack(what.map(x => x.id))); };
+  const drop = x => { if (x.done) return clear([x], tr('Прибрано')); S.removeAll([x.id]); toast(tr('Видалено'), () => S.bringBack([x.id])); };
+  const row = x => <Row key={x.id} done={x.done} onClick={() => ed.show(x)} title={<>{x.title}{(x.note || x.link || x.pic) && <Paperclip className="has" role="img" aria-label={tr('є деталі')} />}</>}
+    lead={<CheckBtn on={x.done} label={x.title} onClick={() => { S.patch(x.id, { done: !x.done, doneAt: Date.now(), off: false }); if (!x.done) play('pop'); }} />}
+    tail={<span className="row-tools"><button type="button" aria-label={tr`Змінити: ${x.title}`} onClick={() => ed.show(x)}><Pencil /></button><button type="button" aria-label={tr`Видалити: ${x.title}`} onClick={() => drop(x)}><Trash2 /></button></span>} />;
   return <>
     <form className="quick" onSubmit={submit}><input ref={input} value={t} onChange={e => setT(e.target.value)} placeholder={tr('Молоко, хліб, яблука')} aria-label={tr('Що купити, через кому')} enterKeyHint="done" maxLength={300} /><button className="btn main" disabled={!t.trim()}>{tr('Додати')}</button></form>
     {open.length ? <Group title={tr('Треба купити')} action={<button type="button" className="link" onClick={() => clear([...open, ...done], tr('Список очищено'))}>{tr('Очистити все')}</button>}><AnimatePresence initial={false}>{open.map(row)}</AnimatePresence></Group> : <Empty title={tr('Нічого не треба')} text={tr('Продукти можна додати й прямо з рецепта.')} />}
     {done.length > 0 && <Group title={tr('Куплено сьогодні')} action={<button type="button" className="link" onClick={() => clear(done, tr('Куплене прибрано'))}>{tr('Прибрати куплене')}</button>}><AnimatePresence initial={false}>{done.map(row)}</AnimatePresence></Group>}
+    <Item key={ed.key} open={ed.open} item={ed.item} onClose={ed.close} onDrop={drop} />
   </>;
+}
+
+// Покупка зсередини: назва, опис, посилання й фото
+function Item({ open, item, onClose, onDrop }) {
+  const [f, set] = useState(item && { title: item.title, note: item.note || '', link: item.link || '' }), ph = usePhoto(item, 300000);
+  const on = k => e => set({ ...f, [k]: e.target.value }), link = f?.link.trim() && url(f.link.trim());
+  const save = async () => { if (await ph.save(pic => S.patch(item.id, { title: f.title.trim(), note: f.note.trim(), link: f.link.trim(), pic }))) onClose(); };
+  return <Sheet open={open} title={tr('Покупка')} onClose={onClose} onSave={save} canSave={!ph.busy && !!f?.title.trim()}>{f && <>
+    <div className="list form">
+      <Field label={tr('Назва')} value={f.title} onChange={on('title')} maxLength={120} />
+      <Field label={tr('Опис')} area rows={3} value={f.note} onChange={on('note')} placeholder={tr('Скільки, яка марка, де купити')} maxLength={600} />
+      <Field label={tr('Посилання')} type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" value={f.link} onChange={on('link')} maxLength={600} />
+    </div>
+    {link && <a className="btn wide below" href={link} target="_blank" rel="noreferrer">{tr('Відкрити посилання')}</a>}
+    <PhotoPick ph={ph} alt={f.title} />
+    <Btn kind="bad wide" onClick={() => { onDrop(item); onClose(); }}>{tr('Видалити')}</Btn>
+  </>}</Sheet>;
 }
 
 const Waiting = ({ children }) => <p className="state" role="status">{children}<span className="dots" aria-hidden="true"><i /><i /><i /></span></p>;

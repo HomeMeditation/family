@@ -18,7 +18,7 @@ export const Group = ({ title, action, foot, children }) => (
     {foot && <p className="foot">{foot}</p>}
   </section>
 );
-export const Row = ({ icon, title, sub, right, onClick, chevron, done, lead, className = '' }) => {
+export const Row = ({ icon, title, sub, right, onClick, chevron, done, lead, tail, className = '' }) => {
   const body = <>
     {icon && <span className="row-icon" aria-hidden="true">{icon}</span>}
     <span className="row-text"><span className="row-title">{title}</span>{sub && <span className="row-sub">{sub}</span>}</span>
@@ -29,6 +29,7 @@ export const Row = ({ icon, title, sub, right, onClick, chevron, done, lead, cla
     <motion.div className={`row ${done ? 'done' : ''} ${className}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
       {lead}
       {onClick ? <button type="button" className="row-main" onClick={onClick}>{body}</button> : <div className="row-main">{body}</div>}
+      {tail}
     </motion.div>
   );
 };
@@ -152,6 +153,8 @@ export function Toasts() {
 }
 
 // Форма редагування: після закриття запис лишається, доки шторка не з'їде вниз.
+// Адреса, яку написала людина: з https:// чи без
+export const url = s => { try { const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); return u.hostname.includes('.') ? u.href : null; } catch { return null; } };
 export function useEditor() {
   const [s, set] = useState({ n: 0, open: false, item: null });
   return { key: s.n, open: s.open, item: s.item, show: item => set(p => ({ n: p.n + 1, open: true, item })), close: () => set(p => ({ ...p, open: false })) };

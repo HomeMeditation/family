@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Bell, CalendarHeart, ImagePlus, Plus } from 'lucide-react';
 import * as S from './store.js';
 import { Btn, Chips, Field, Group, Row, Sheet, Switch, del, toast, useEditor } from './ui.jsx';
 import { DateField, Month, monthOff } from './Calendar.jsx';
 import * as P from './push.js';
-import * as Pics from './pics.js';
-import { shrinkFor } from './image.js';
-import { view } from './Viewer.jsx';
+import { Photo, PhotoPick, usePhoto } from './Photo.jsx';
 import { MOODS, moodId } from './Today.jsx';
 import CatFace from './CatFace.jsx';
 import { DayAnswers } from './Question.jsx';
@@ -31,15 +29,6 @@ export function YearAgo({ onOpen }) {
   const m = S.yearsAgo()[0]; if (!m) return null;
   const n = new Date().getFullYear() - +m.date.slice(0, 4);
   return <button type="button" className="card ago" onClick={() => onOpen(m.date)}>{m.pic && <Photo key={m.pic} id={m.pic} alt="" />}<span><b>{n === 1 ? tr('Рік тому') : tr`${S.plural(n, 'рік', 'роки', 'років')} тому`}</b><span>{m.text || tr('Був гарний день')}</span></span></button>;
-}
-
-// Фото зі сховища; tap — відкрити на весь екран
-function Photo({ id, alt, tap }) {
-  const [src, set] = useState(() => Pics.peek(id)), [bad, setBad] = useState(false);
-  const get = () => { setBad(false); Pics.load(id).then(set, () => setBad(true)); };
-  useEffect(() => { if (!src) get(); }, []);
-  if (!src) return bad && tap ? <button type="button" className="photo none" onClick={get}>{tr('Фото ще не завантажилося. Спробувати знову')}</button> : <span className="photo none" />;
-  return tap ? <button type="button" className="photo" aria-label={tr`${alt}: відкрити на весь екран`} onClick={e => view(e.currentTarget.firstChild, { save: true })}><img src={src} alt={alt} /></button> : <img className="photo" src={src} alt={alt} />;
 }
 
 export function CalendarSheet({ open, day, onClose }) { return <Sheet open={open} title={tr('Календар')} onClose={onClose}><Body start={day} /></Sheet>; }
@@ -102,23 +91,11 @@ function Edit({ item, open, onClose }) {
 }
 
 function EditMemory({ item, open, onClose }) {
-  const [f, set] = useState(item), [fresh, setFresh] = useState(''), [busy, setBusy] = useState(false), file = useRef(null);
-  const onFile = async e => { const x = e.target.files[0]; e.target.value = ''; if (!x) return; setBusy(true); try { setFresh(await shrinkFor(x)); } catch { toast(tr('Це фото не вдалося відкрити')); } finally { setBusy(false); } };
-  const ok = !busy && !!f && !!(f.text.trim() || f.pic || fresh);
-  const save = async () => {
-    setBusy(true);
-    try {
-      const pic = fresh ? await Pics.add(fresh) : f.pic;
-      if (item.pic && item.pic !== pic) S.remove(item.pic);
-      S.put('memory', { date: f.date, text: f.text.trim(), pic }, item.id); onClose();
-    } catch { setBusy(false); toast(tr('Фото не збереглося. Перевір, чи є місце на телефоні')); }
-  };
-  const drop = () => { S.remove(item.id); if (item.pic) S.remove(item.pic); toast(tr('Видалено'), () => { S.patch(item.id, {}); if (item.pic) S.patch(item.pic, {}); }); onClose(); };
+  const [f, set] = useState(item), ph = usePhoto(item), ok = !ph.busy && !!f && !!(f.text.trim() || ph.any);
+  const save = async () => { if (await ph.save(pic => S.put('memory', { date: f.date, text: f.text.trim(), pic }, item.id))) onClose(); };
+  const drop = () => { S.removeAll([item.id]); toast(tr('Видалено'), () => S.bringBack([item.id])); onClose(); };
   return <Sheet open={open} title={item?.id ? tr('Спогад') : tr('Новий спогад')} onClose={onClose} onSave={save} canSave={ok}>{f && <>
-    <input ref={file} type="file" accept="image/*" hidden onChange={onFile} />
-    {fresh ? <img className="photo" src={fresh} alt={tr('Вибране фото')} /> : f.pic && <Photo key={f.pic} id={f.pic} alt={tr('Фото спогаду')} />}
-    <div className={'mem-pick' + (fresh || f.pic ? ' two' : '')}><Btn kind={fresh || f.pic ? '' : 'wide'} disabled={busy} onClick={() => file.current.click()}>{!(fresh || f.pic) && <ImagePlus aria-hidden="true" />}{busy ? tr('Зачекай…') : fresh || f.pic ? tr('Інше фото') : tr('Додати фото')}</Btn>
-      {(fresh || f.pic) && <Btn onClick={() => { setFresh(''); set({ ...f, pic: '' }); }}>{tr('Без фото')}</Btn>}</div>
+    <PhotoPick ph={ph} alt={tr('Фото спогаду')} />
     <div className="list form">
       <Field label={tr('Кілька слів')} area rows={3} maxLength={600} value={f.text} onChange={e => set({ ...f, text: e.target.value })} />
       <DateField label={tr('Коли')} past value={f.date} onChange={date => set({ ...f, date })} />

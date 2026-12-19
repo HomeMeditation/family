@@ -118,6 +118,8 @@ export const EN = {
   'Чого не їмо': 'Foods we avoid', 'Обмежень немає': 'No restrictions', 'Мʼясо й птиця': 'Meat and poultry', 'Птиця': 'Poultry', 'Риба й морепродукти': 'Fish and seafood', 'Яйця': 'Eggs', 'Молочне': 'Dairy', 'Горіхи': 'Nuts', 'Щось інше, через кому': 'Anything else, separated by commas', 'Гриби, кінза': 'Mushrooms, coriander',
   'Спільне для всієї родини. Такі страви не зʼявляться в пошуку й підказках, а котик шукатиме заміну. Збережені рецепти лишаються. Якщо є алергія, завжди перевіряй склад.': 'Shared by the whole family. Such dishes won’t appear in search or suggestions, and the cat will look for a swap. Saved recipes stay. If someone has an allergy, always check the ingredients.',
   'Деякі страви приховано: у них є те, чого ви не їсте.': 'Some dishes are hidden because they contain foods you avoid.', 'Котик підбере заміну': 'The cat will find a swap', 'Тут нічого немає': 'Nothing here', 'Усі страви цієї категорії мають те, чого ви не їсте.': 'Every dish in this category contains foods you avoid.',
+  // покупка зсередини
+  'Покупка': 'Item', 'Опис': 'Description', 'Скільки, яка марка, де купити': 'How much, which brand, where to buy', 'є деталі': 'has details', 'Змінити: {0}': 'Edit: {0}',
   // дати словами
   'Я': 'Me', 'Ми': 'Us', 'Хлопчик': 'Boy', 'Дівчинка': 'Girl', 'Завтра': 'Tomorrow', 'Вчора': 'Yesterday', ' о {0}': ' at {0}', 'Разом {0}': '{0} together', 'Зараз {0}': '{0} old', 'Минуло {0}': 'It’s been {0}', 'Завтра, {0}': 'Tomorrow, {0}', '{0} до {1}': '{0} until {1}', 'Через {0}': 'In {0}', 'Зберегти': 'Save', 'Повернути': 'Undo',
 };

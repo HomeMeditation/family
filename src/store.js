@@ -147,6 +147,12 @@ export const dueToday = () => list('task').filter(t => !t.done && t.date && (t.k
 export const dayDone = () => !dueToday().length && list('task').some(t => t.date && daysTo(t.date) <= 0 && justDone(t));
 export const justDone = x => x.done && !x.off && iso(new Date(doneAt(x))) === iso();
 
+// ---------- Записи з фото ----------
+// Фото стираємо, лише коли на нього не посилається жоден запис: куплене вдруге має те саме фото
+export const dropPic = id => { if (id && !Object.values(data).some(r => !r.del && r.pic === id)) remove(id); };
+export const removeAll = ids => ids.forEach(id => { const pic = data[id]?.pic; remove(id); dropPic(pic); });
+export const bringBack = ids => ids.forEach(id => { const pic = data[id]?.pic; patch(id, { off: false }); if (pic && data[pic]?.del) patch(pic, {}); });
+
 // ---------- Покупки ----------
 // Не додає вдруге те, що вже чекає у списку.
 export function addShop(names) {
@@ -158,6 +164,8 @@ export function addShop(names) {
   }
   return n;
 }
+// Купити ще раз разом з описом, посиланням і фото
+export const shopAgain = x => { if (!inShop([x.title])) put('shop', { title: x.title, done: false, note: x.note || '', link: x.link || '', pic: x.pic || '' }); };
 // Чи все з переліку вже чекає у списку
 export const inShop = names => { const have = new Set(list('shop').filter(x => !x.done).map(x => x.title.toLowerCase())); return names.length > 0 && names.every(x => have.has(x.trim().toLowerCase())); };
 

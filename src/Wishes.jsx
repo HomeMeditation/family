@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import * as S from './store.js';
-import { Btn, Empty, Field, Group, Row, Seg, Sheet, Switch, del, toast, useEditor } from './ui.jsx';
+import { Btn, Empty, Field, Group, Row, Seg, Sheet, Switch, del, toast, url, useEditor } from './ui.jsx';
 import { useAdd } from './App.jsx';
 import { play } from './sound.js';
 import { tr } from './i18n.js';
@@ -25,7 +25,6 @@ export default function Wishes({ add }) {
   </>;
 }
 
-const url = s => { try { const u = new URL(/^https?:\/\//i.test(s) ? s : 'https://' + s); return u.hostname.includes('.') ? u.href : null; } catch { return null; } };
 function Edit({ open, item, me, onClose }) {
   const [f, set] = useState(item);
   const on = k => e => set({ ...f, [k]: e.target.value });
