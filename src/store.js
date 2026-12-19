@@ -117,10 +117,11 @@ export function passed(r, day = iso()) {
   const t = n ? plural(n, 'рік', 'роки', 'років') : mon > 0 ? plural(mon, 'місяць', 'місяці', 'місяців') : '';
   return t && (/річниц|весілл|разом|стосунк|знайом|annivers|wedding|together|met\b/i.test(r.title) ? tr`Разом ${t}` : /народж|котик|кота|кішк|birthday|\bcat\b/i.test(r.title) ? tr`Зараз ${t}` : tr`Минуло ${t}`);
 }
-// «84 дні до 10 березня»
+// «Святкування через 84 дні, 10 березня». Решта дат (лікар, переїзд, роковини) без слова «святкування»
+const fest = r => /народж|річниц|весілл|новосіл|свят|день кот|birthday|annivers|wedding|housewarm|celebrat|cat day/i.test(r.title) && !/смерт|памʼят|пам'ят|пам’ят|роковин|death|memor|passing/i.test(r.title);
 export function untilDay(r, day) {
   const n = daysTo(day), d = fromIso(day).toLocaleDateString(LOC, { day: 'numeric', month: 'long', ...(!r.yearly && fromIso(day).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
-  return n < 0 ? dateLabel(day) : n === 0 ? tr('Сьогодні') : n === 1 ? tr`Завтра, ${d}` : tr`${plural(n, 'день', 'дні', 'днів')} до ${d}`;
+  return n < 0 ? dateLabel(day) : n === 0 ? (fest(r) ? tr('Святкування сьогодні') : tr('Сьогодні')) : n === 1 ? (fest(r) ? tr`Святкування завтра, ${d}` : tr`Завтра, ${d}`) : fest(r) ? tr`Святкування через ${plural(n, 'день', 'дні', 'днів')}, ${d}` : tr`Через ${plural(n, 'день', 'дні', 'днів')}, ${d}`;
 }
 // Найближчі спершу, минулі разові в кінці
 export const dates = () => { const t = iso(), k = list('date').map(r => ({ r, day: nextOf(r, t) })); return [...k.filter(x => x.day >= t).sort((a, b) => a.day.localeCompare(b.day)), ...k.filter(x => x.day < t).sort((a, b) => b.day.localeCompare(a.day))]; };

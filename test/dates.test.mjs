@@ -22,3 +22,8 @@ test('разова дата: лише свій день, минулі в кін�
   assert.equal(S.inDays(day(2)), 'Через 2 дні'); assert.equal(S.inDays(day(9)), 'Через 9 днів'); assert.equal(S.inDays(day(21)), 'Через 21 день'); assert.equal(S.inDays(day(1)), 'Завтра');
   assert.equal(S.plural(5, 'рік', 'роки', 'років'), '5 років'); assert.equal(S.plural(22, 'рік', 'роки', 'років'), '22 роки');
 });
+test('під датою видно, через скільки святкування', () => {
+  const t = new Date(), on = n => S.iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + n)), say = (title, n) => S.untilDay({ title, date: on(n), yearly: true }, on(n));
+  assert.match(say('День народження', 5), /^Святкування через 5 днів, \d/); assert.match(say('Наша річниця', 1), /^Святкування завтра, \d/); assert.equal(say('День котика', 0), 'Святкування сьогодні');
+  assert.match(say('Візит до лікаря', 3), /^Через 3 дні, \d/); assert.match(say('Річниця смерті', 3), /^Через 3 дні/);
+});

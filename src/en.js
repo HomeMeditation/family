@@ -42,7 +42,7 @@ export const EN = {
   'Поки нічого': 'Nothing yet', 'Торкнись «Дата», щоб додати': 'Tap Date to add something', 'Спогад': 'Memory', 'Змінити': 'Edit', 'Ще один спогад': 'Another memory', 'Додати спогад': 'Add a memory', 'Важливі дати': 'Important dates', 'Додати першу дату': 'Add your first date', 'Річниця, день народження, новосілля': 'Anniversary, birthday, moving day',
   'Важлива дата': 'Important date', 'Відповіді': 'Answers', 'Нагадування': 'Reminder', 'Нагадування#багато': 'Reminders', 'Ліва крапка: {0}. Права: {1}.': 'Left dot: {0}. Right dot: {1}.', 'Наша річниця': 'Our anniversary', 'День народження': 'Birthday', 'День котика': 'Cat day', 'Нова дата': 'New date', 'Підказки': 'Suggestions',
   'Чий': 'Whose', 'Чий день народження': 'Whose birthday', 'Інше імʼя': 'Someone else', 'Імʼя': 'Name', 'Що за день': 'What’s the occasion', 'Коли': 'When', 'Щороку': 'Every year', 'Рік народження (необовʼязково)': 'Year of birth (optional)', 'З якого року (необовʼязково)': 'Since what year (optional)',
-  'Рік має бути від 1900 до {0}.': 'The year must be between 1900 and {0}.', 'Якщо вказати рік, застосунок рахуватиме, скільки виповнюється.': 'Add a year, and the app will keep track of the age.', 'Якщо вказати рік, застосунок рахуватиме, скільки минуло.': 'Add a year, and the app will count how long it’s been.',
+  'Рік має бути від 1900 до {0}.': 'The year must be between 1900 and {0}.', 'Якщо вказати рік, тут буде видно, скільки років виповнюється.': 'Add a year, and the app will keep track of the age.', 'Якщо вказати рік, тут буде видно, скільки років минуло.': 'Add a year, and the app will count how long it’s been.',
   'Фото не збереглося. Перевір, чи є місце на телефоні': 'Photo not saved. Check your phone’s free space', 'Видалено': 'Deleted', 'Новий спогад': 'New memory', 'Вибране фото': 'Selected photo', 'Фото спогаду': 'Memory photo', 'Зачекай…': 'One moment…', 'Інше фото': 'Another photo', 'Без фото': 'No photo', 'Кілька слів': 'A few words',
   // їжа
   'Розділ їжі': 'Food section', 'Покупки': 'Shopping', 'Рецепти': 'Recipes', 'Відмічай куплене, і воно збережеться тут.': 'Tick things off as you buy them, and they’ll be kept here.', 'Відкрий рецепт і натисни «Приготовано», страва збережеться тут.': 'Open a recipe and tap Cooked, and the dish will be kept here.',
@@ -121,7 +121,7 @@ export const EN = {
   // покупка зсередини
   'Покупка': 'Item', 'Опис': 'Description', 'Скільки, яка марка, де купити': 'How much, which brand, where to buy', 'є деталі': 'has details', 'Змінити: {0}': 'Edit: {0}',
   // дати словами
-  'Я': 'Me', 'Ми': 'Us', 'Хлопчик': 'Boy', 'Дівчинка': 'Girl', 'Завтра': 'Tomorrow', 'Вчора': 'Yesterday', ' о {0}': ' at {0}', 'Разом {0}': '{0} together', 'Зараз {0}': '{0} old', 'Минуло {0}': 'It’s been {0}', 'Завтра, {0}': 'Tomorrow, {0}', '{0} до {1}': '{0} until {1}', 'Через {0}': 'In {0}', 'Зберегти': 'Save', 'Повернути': 'Undo',
+  'Я': 'Me', 'Ми': 'Us', 'Хлопчик': 'Boy', 'Дівчинка': 'Girl', 'Завтра': 'Tomorrow', 'Вчора': 'Yesterday', ' о {0}': ' at {0}', 'Разом {0}': '{0} together', 'Зараз {0}': '{0} old', 'Минуло {0}': 'It’s been {0}', 'Завтра, {0}': 'Tomorrow, {0}', 'Через {0}, {1}': 'In {0}, {1}', 'Святкування через {0}, {1}': 'Celebration in {0}, {1}', 'Святкування завтра, {0}': 'Celebration tomorrow, {0}', 'Святкування сьогодні': 'Celebration today', 'Через {0}': 'In {0}', 'Зберегти': 'Save', 'Повернути': 'Undo',
 };
 
 // Слова після числа: [одне, кілька]

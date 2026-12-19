@@ -14,7 +14,7 @@ import { LOC, low, tr } from './i18n.js';
 
 const name = r => dateTitle(r, S.home());
 const years = (r, day) => { const n = S.yearsOn(r, day); return n ? S.plural(n, 'рік', 'роки', 'років') : ''; };
-// Стовпчиком: спершу скільки вже минуло, нижче скільки лишилося
+// Стовпчиком: спершу скільки вже минуло, нижче коли святкування
 const Lines = ({ r, day }) => [S.passed(r), S.untilDay(r, day)].filter(Boolean).map(t => <span className="sub-line" key={t}>{t}</span>);
 
 // На «Сьогодні» дата зʼявляється лише за тиждень
@@ -85,7 +85,7 @@ function Edit({ item, open, onClose }) {
       <Switch label={tr('Щороку')} on={f.yearly} onChange={yearly => set({ ...f, yearly })} />
       {f.yearly && <Field label={born ? tr('Рік народження (необовʼязково)') : tr('З якого року (необовʼязково)')} value={f.year} inputMode="numeric" maxLength={4} onChange={e => set({ ...f, year: e.target.value.replace(/\D/g, '') })} />}
     </div>
-    {f.yearly && <p className="foot" role="status">{f.year.length === 4 && bad ? tr`Рік має бути від 1900 до ${now}.` : born ? tr('Якщо вказати рік, застосунок рахуватиме, скільки виповнюється.') : tr('Якщо вказати рік, застосунок рахуватиме, скільки минуло.')}</p>}
+    {f.yearly && <p className="foot" role="status">{f.year.length === 4 && bad ? tr`Рік має бути від 1900 до ${now}.` : born ? tr('Якщо вказати рік, тут буде видно, скільки років виповнюється.') : tr('Якщо вказати рік, тут буде видно, скільки років минуло.')}</p>}
     {item.id && <Btn kind="bad wide" onClick={() => { del(item.id); onClose(); }}>{tr('Видалити')}</Btn>}
   </>}</Sheet>;
 }
