@@ -5,6 +5,7 @@ import { Check, ChevronRight, X } from 'lucide-react';
 import * as S from './store.js';
 import CatLamp from './CatLamp.jsx';
 import { useSlide } from './slide.js';
+import { tr } from './i18n.js';
 
 export const useStore = () => useSyncExternalStore(S.subscribe, S.getVersion);
 export const spring = { type: 'spring', stiffness: 420, damping: 36 };
@@ -124,9 +125,9 @@ function SheetIn({ onClose, title, onSave, canSave, className, foot, right, chil
       onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) onClose(); }}>
       <div className="sheet-head" onPointerDown={e => { if (!e.target.closest('button')) drag.start(e); }}>
         <i className="grab" />
-        <button type="button" className="round" onClick={onClose} aria-label="Закрити"><X /></button>
+        <button type="button" className="round" onClick={onClose} aria-label={tr('Закрити')}><X /></button>
         <h2>{title}</h2>
-        {onSave ? <button type="submit" className="round main" disabled={!canSave} aria-label="Зберегти"><Check /></button> : right || <span className="round ghost" />}
+        {onSave ? <button type="submit" className="round main" disabled={!canSave} aria-label={tr('Зберегти')}><Check /></button> : right || <span className="round ghost" />}
       </div>
       <div className="sheet-body">{children}</div>
       {foot}
@@ -137,7 +138,7 @@ function SheetIn({ onClose, title, onSave, canSave, className, foot, right, chil
 // ---------- Повідомлення з «Повернути» ----------
 let show = () => {};
 export const toast = (text, undo) => show({ text, undo, id: Date.now() });
-export const del = (id, text = 'Видалено') => { S.remove(id); toast(text, () => S.patch(id, {})); };
+export const del = (id, text = tr('Видалено')) => { S.remove(id); toast(text, () => S.patch(id, {})); };
 export function Toasts() {
   const [t, set] = useState(null);
   show = set;
@@ -145,7 +146,7 @@ export function Toasts() {
   // окремо від екрана, інакше відкрита шторка накриває повідомлення
   return createPortal(<div className="toast-wrap" role="status"><AnimatePresence>
     {t && <motion.div key={t.id} className="toast glass" initial={{ y: 24, scale: 0.94 }} animate={{ y: 0, scale: 1 }} exit={{ y: 24, opacity: 0 }} transition={spring}>
-      <span>{t.text}</span>{t.undo && <button type="button" onClick={() => { t.undo(); set(null); }}>Повернути</button>}
+      <span>{t.text}</span>{t.undo && <button type="button" onClick={() => { t.undo(); set(null); }}>{tr('Повернути')}</button>}
     </motion.div>}
   </AnimatePresence></div>, document.body);
 }

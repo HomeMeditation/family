@@ -2,13 +2,14 @@
 import * as S from './store.js';
 import { getCode } from './sync.js';
 import { clean } from '../server/prefs.js';
+import { lang, tr } from './i18n.js';
 
 const SERVER = import.meta.env?.DEV ? 'http://localhost:8787' : 'https://family-push.lavrykpl.workers.dev', KEY = 'BH8P7bF_2N3OcQUR28Gzozh7wvioH-iPhusocP4zp38pLotoh_-6ohOhoHvakdH5jTRUtZm-rllD1Cad3QwUgEA';
 const ls = globalThis.localStorage, PREFS = 'family-push', OLD = 'family-push-old';
 const post = (path, body) => fetch(SERVER + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: getCode(), ...body }) });
 
 export const supported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-export const prefs = () => { try { const p = JSON.parse(ls.getItem(PREFS)); return p && clean(p); } catch { return null; } };   // null — вимкнено
+export const prefs = () => { try { const p = JSON.parse(ls.getItem(PREFS)); return p && clean({ ...p, lang }); } catch { return null; } };   // null — вимкнено
 const save = p => { p ? ls.setItem(PREFS, JSON.stringify(p)) : ls.removeItem(PREFS); S.ping(); };
 const last = () => { try { return JSON.parse(ls.getItem(OLD)); } catch { return null; } };   // обране до вимкнення
 const within = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
@@ -24,10 +25,10 @@ async function register(p) {
 }
 // Повертає '' або пояснення, що не так.
 export async function enable() {
-  if (await Notification.requestPermission() !== 'granted') return 'Дозвіл не надано. Його можна ввімкнути в Параметрах iPhone: Сповіщення → Мурмяу.';
-  const p = prefs() || clean(last());
+  if (await Notification.requestPermission() !== 'granted') return tr('Дозвіл не надано. Його можна ввімкнути в Параметрах iPhone: Сповіщення → Мурмяу.');
+  const p = prefs() || clean({ ...last(), lang });
   try { await register(p); save(p); return ''; }
-  catch (e) { return e.message === 'no_family' ? 'Записи ще не відправилися в базу. Спробуй за хвилину.' : 'Не вдалося увімкнути. Перевір інтернет і спробуй ще раз.'; }
+  catch (e) { return e.message === 'no_family' ? tr('Записи ще не відправилися в базу. Спробуй за хвилину.') : tr('Не вдалося увімкнути. Перевір інтернет і спробуй ще раз.'); }
 }
 // Повзунок рухається одразу. На сервер ідемо по черзі, щоб швидкі зміни не затерли одна одну; не вийшло — повертаємо, як було.
 let line = Promise.resolve();

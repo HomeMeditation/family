@@ -1,5 +1,7 @@
 // Усі дані — записи { id, type, upd, by, del, ... }. Кожен запис самостійний і має час зміни:
 // дві копії (два айфони) зливаються через merge(), новіший запис перемагає.
+import { LOC, plural, tr } from './i18n.js';
+export { plural };
 const KEY = 'family-data', ME = 'family-me', SURE = 'family-me-sure', DIRTY = 'family-dirty';
 const ls = globalThis.localStorage;
 const read = (k, d) => { try { return JSON.parse(ls.getItem(k)) ?? d; } catch { return d; } };
@@ -64,7 +66,7 @@ export const getMe = () => me;
 export const isSure = () => sure;
 export function setMe(w) { if (sure) return; me = w; sure = true; ls?.setItem(ME, JSON.stringify(w)); ls?.setItem(SURE, '1'); version++; subs.forEach(f => f()); }
 export const other = w => (w === 'a' ? 'b' : 'a');
-export const home = () => get('home') || { a: 'Я', b: 'Ми', cat: 'Кіт' };
+export const home = () => get('home') || { a: tr('Я'), b: tr('Ми'), cat: tr('Кіт') };
 // Улюбленець необовʼязковий: без імені немає ні вкладки, ні картки, ні сповіщень про нього
 export const hasPet = () => !!home().cat;
 export const nameOf = w => home()[w] || '';
@@ -73,7 +75,7 @@ export const formOf = w => get('form-' + w)?.form || '';
 // Власник телефону завжди перший
 export const pair = () => (me === 'b' ? ['b', 'a'] : ['a', 'b']);
 // Підпис імені: за вибором «Він/Вона»; якщо відомо лише про одного, другий підпис протилежний
-export const roleOf = w => { const g = formOf(w) || { m: 'f', f: 'm' }[formOf(other(w))]; return g ? (g === 'm' ? 'Хлопчик' : 'Дівчинка') : w === pair()[0] ? 'Твоє імʼя' : 'Імʼя другої половинки'; };
+export const roleOf = w => { const g = formOf(w) || { m: 'f', f: 'm' }[formOf(other(w))]; return g ? (g === 'm' ? tr('Хлопчик') : tr('Дівчинка')) : w === pair()[0] ? tr('Твоє імʼя') : tr('Імʼя другої половинки'); };
 // Окремий запис для кожного, щоб два телефони не затерли вибір одне одного.
 export const setForm = form => put('form', { form }, 'form-' + me);
 
@@ -87,18 +89,18 @@ export function addMonths(s, n) {
   d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
   return iso(d);
 }
-export const time = t => new Date(t).toLocaleTimeString('uk', { hour: '2-digit', minute: '2-digit' });
+export const time = t => new Date(t).toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
 export function dateLabel(s) {
   const n = daysTo(s);
-  if (n === 0) return 'Сьогодні';
-  if (n === 1) return 'Завтра';
-  if (n === -1) return 'Вчора';
+  if (n === 0) return tr('Сьогодні');
+  if (n === 1) return tr('Завтра');
+  if (n === -1) return tr('Вчора');
   const d = fromIso(s);
-  return d.toLocaleDateString('uk', { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+  return d.toLocaleDateString(LOC, { day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 }
 
 // День і, якщо вказано, час справи. Спершу ті, що раніше; без дати й без часу — в кінці
-export const taskWhen = t => (t.date ? dateLabel(t.date) + (t.time ? ` о ${t.time}` : '') : '');
+export const taskWhen = t => (t.date ? dateLabel(t.date) + (t.time ? tr` о ${t.time}` : '') : '');
 export const byWhen = (a, b) => (a.date || '9999').localeCompare(b.date || '9999') || (a.time || '99').localeCompare(b.time || '99') || b.at - a.at;
 
 // ---------- Важливі дати ----------
@@ -113,18 +115,16 @@ export function passed(r, day = iso()) {
   if (!r.yearly || n < 0) return '';
   const [, m, d] = r.date.split('-').map(Number), mon = (+day.slice(0, 4) - y0) * 12 + +day.slice(5, 7) - m - (+day.slice(8) < d ? 1 : 0);
   const t = n ? plural(n, 'рік', 'роки', 'років') : mon > 0 ? plural(mon, 'місяць', 'місяці', 'місяців') : '';
-  return t && `${/річниц|весілл|разом|стосунк|знайом/i.test(r.title) ? 'Разом' : /народж|котик|кота|кішк/i.test(r.title) ? 'Зараз' : 'Минуло'} ${t}`;
+  return t && (/річниц|весілл|разом|стосунк|знайом|annivers|wedding|together|met\b/i.test(r.title) ? tr`Разом ${t}` : /народж|котик|кота|кішк|birthday|\bcat\b/i.test(r.title) ? tr`Зараз ${t}` : tr`Минуло ${t}`);
 }
 // «84 дні до 10 березня»
 export function untilDay(r, day) {
-  const n = daysTo(day), d = fromIso(day).toLocaleDateString('uk', { day: 'numeric', month: 'long', ...(!r.yearly && fromIso(day).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
-  return n < 0 ? dateLabel(day) : n === 0 ? 'Сьогодні' : n === 1 ? `Завтра, ${d}` : `${plural(n, 'день', 'дні', 'днів')} до ${d}`;
+  const n = daysTo(day), d = fromIso(day).toLocaleDateString(LOC, { day: 'numeric', month: 'long', ...(!r.yearly && fromIso(day).getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+  return n < 0 ? dateLabel(day) : n === 0 ? tr('Сьогодні') : n === 1 ? tr`Завтра, ${d}` : tr`${plural(n, 'день', 'дні', 'днів')} до ${d}`;
 }
 // Найближчі спершу, минулі разові в кінці
 export const dates = () => { const t = iso(), k = list('date').map(r => ({ r, day: nextOf(r, t) })); return [...k.filter(x => x.day >= t).sort((a, b) => a.day.localeCompare(b.day)), ...k.filter(x => x.day < t).sort((a, b) => b.day.localeCompare(a.day))]; };
-const PL = new Intl.PluralRules('uk');
-export const plural = (n, one, few, many) => `${n} ${{ one, few }[PL.select(n)] || many}`;
-export const inDays = s => { const n = daysTo(s); return n < 2 ? dateLabel(s) : `Через ${plural(n, 'день', 'дні', 'днів')}`; };
+export const inDays = s => { const n = daysTo(s); return n < 2 ? dateLabel(s) : tr`Через ${plural(n, 'день', 'дні', 'днів')}`; };
 
 // ---------- Спогади ----------
 // { date, text, pic }: pic — назва фото з pics.js

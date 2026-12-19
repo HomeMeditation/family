@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react';
 import { Plus } from 'lucide-react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { useSlide } from './slide.js';
+import { tr } from './i18n.js';
 
 // Нижня панель: дотик або свайп по ній.
 export default function TabBar({ tabs, tab, go }) {
   const s = useSlide({ ids: tabs.map(t => t[0]), value: tab, pick: go, pad: 4 });
   return (
-    <nav className="glass tabs" aria-label="Розділи" {...s.bind}>
+    <nav className="glass tabs" aria-label={tr('Розділи')} {...s.bind}>
       <div className="lens-track" aria-hidden="true"><motion.div className="lens-box" style={s.style}><motion.div className={'lens' + (s.hover ? ' drag' : '')} animate={{ scale: s.hover ? 1.1 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 26 }} /></motion.div></div>
       {tabs.map(([k, t, I]) => (
         <button type="button" key={k} className={s.lit === k ? 'lit' : ''} aria-current={k === tab ? 'page' : undefined} onClick={s.click(k)}>

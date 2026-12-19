@@ -104,7 +104,7 @@ button.row-main:active { background: var(--fill2); }
 .btn.icon { flex: none !important; width: 50px; padding: 0 !important; color: var(--bad); }
 .btn.small { min-height: 44px; padding: 0 16px; font-size: .92rem; white-space: nowrap; }
 .btn.wide { width: 100%; } .btn.bad { color: var(--bad); margin-top: 22px; }
-.seg + .btn.wide, .btn.wide + .btn.wide { margin-top: 12px; }
+.seg + .btn.wide, .btn.wide + .btn.wide { margin-top: 12px; } .welcome .btn + .seg { margin-top: 24px; }
 .row-right:has(.btn) { max-width: none; }
 .link { color: var(--accent); font-weight: 500; font-size: .95rem; min-height: 44px; margin: -6px 0; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
 .link svg { width: 1.1rem; height: 1.1rem; } .link.quiet { color: var(--text3); font-size: .86rem; margin: 0 -12px 0 0; }

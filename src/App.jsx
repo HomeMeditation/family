@@ -15,9 +15,11 @@ import Food from './Food.jsx';
 import CatPage from './CatPage.jsx';
 import Wishes from './Wishes.jsx';
 import { TestStart } from './Test.jsx';
+import { Language } from './Settings.jsx';
+import { tr } from './i18n.js';
 
-const TABS = [['today', 'Сьогодні', House, Today], ['tasks', 'Справи', ListChecks, Tasks], ['food', 'Їжа', CookingPot, Food], ['cat', 'Кіт', Cat, CatPage], ['wish', 'Бажання', Gift, Wishes]];
-const ADD = { tasks: 'Нова справа', food: 'Новий запис про їжу', cat: 'Новий запис про кота', wish: 'Нове бажання' };
+const TABS = [['today', tr('Сьогодні'), House, Today], ['tasks', tr('Справи'), ListChecks, Tasks], ['food', tr('Їжа'), CookingPot, Food], ['cat', tr('Кіт'), Cat, CatPage], ['wish', tr('Бажання'), Gift, Wishes]];
+const ADD = { tasks: tr('Нова справа'), food: tr('Новий запис про їжу'), cat: tr('Новий запис про кота'), wish: tr('Нове бажання') };
 
 export default function App() {
   useStore();
@@ -25,7 +27,7 @@ export default function App() {
   const [sub, setSub] = useState(null);      // який розділ відкрити всередині вкладки
   const [add, setAdd] = useState(0);         // «+» на нижній панелі: екран сам знає, що створювати
   const failed = S.saveFailed();
-  useEffect(() => { if (failed) toast('Не вдалося зберегти: на телефоні бракує місця'); }, [failed]);
+  useEffect(() => { if (failed) toast(tr('Не вдалося зберегти: на телефоні бракує місця')); }, [failed]);
   // Після опівночі або повернення в застосунок оновлюємо «сьогодні»
   const [, tick] = useState(0);
   useEffect(() => { const f = () => { T.apply(); tick(n => n + 1); }; document.addEventListener('visibilitychange', f); const h = setInterval(f, 60000); return () => { document.removeEventListener('visibilitychange', f); clearInterval(h); }; }, []);
@@ -88,19 +90,20 @@ function Invite({ onDone }) {
   const [t, setT] = useState(''), [state, setState] = useState(''), [join, setJoin] = useState(false);
   const go = async e => {
     e.preventDefault(); const code = Y.cleanInvite(t);
-    if (!code) return setState('У запрошенні має бути 16 символів. Перевір, чи скопійовано повністю.');
+    if (!code) return setState(tr('У запрошенні має бути 16 символів. Перевір, чи скопійовано повністю.'));
     setState('load');
-    try { if (await Y.acceptInvite(code)) onDone(); else setState('Такого запрошення немає. Перевір код.'); }
-    catch { setState('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.'); }
+    try { if (await Y.acceptInvite(code)) onDone(); else setState(tr('Такого запрошення немає. Перевір код.')); }
+    catch { setState(tr('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.')); }
   };
   return <><form className="page welcome" onSubmit={go}>
     <CatLamp />
-    <h1>Ласкаво просимо</h1>
-    <p className="lead">Вхід за запрошенням</p>
-    <div className="list form"><Field label="Код запрошення" value={t} onChange={e => { setT(e.target.value); setState(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={40} />
+    <h1>{tr('Ласкаво просимо')}</h1>
+    <p className="lead">{tr('Вхід за запрошенням')}</p>
+    <div className="list form"><Field label={tr('Код запрошення')} value={t} onChange={e => { setT(e.target.value); setState(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={40} />
       {state && state !== 'load' && <p className="why" role="alert">{state}</p>}</div>
-    <button className="btn main wide" disabled={!t.trim() || state === 'load'}>{state === 'load' ? 'Перевіряю…' : 'Далі'}</button>
-    <Btn kind="wide" onClick={() => setJoin(true)}>У мене є сімейний код</Btn>
+    <button className="btn main wide" disabled={!t.trim() || state === 'load'}>{state === 'load' ? tr('Перевіряю…') : tr('Далі')}</button>
+    <Btn kind="wide" onClick={() => setJoin(true)}>{tr('У мене є сімейний код')}</Btn>
+    <Language />
     {import.meta.env.DEV && <TestStart />}
   </form><JoinSheet open={join} onClose={() => setJoin(false)} /></>;
 }
@@ -113,38 +116,38 @@ function Welcome() {
   return (
     <form className="page welcome" onSubmit={e => { e.preventDefault(); if (!ok) return; S.put('home', { a: f.a.trim(), b: f.b.trim(), cat: f.cat.trim() }, 'home'); S.setMe('a'); if (Y.invited()) Y.createFamily(); }}>
       <CatLamp />
-      <h1>Ласкаво просимо</h1>
-      <p className="lead">Хто тут живе?</p>
+      <h1>{tr('Ласкаво просимо')}</h1>
+      <p className="lead">{tr('Хто тут живе?')}</p>
       <div className="list form">
-        <Field label="Твоє імʼя" value={f.a} onChange={on('a')} maxLength={20} />
-        <Field label="Імʼя другої половинки" value={f.b} onChange={on('b')} maxLength={20} />
-        <Field label="Як звати кота (якщо він є)" value={f.cat} onChange={on('cat')} maxLength={20} />
+        <Field label={tr('Твоє імʼя')} value={f.a} onChange={on('a')} maxLength={20} />
+        <Field label={tr('Імʼя другої половинки')} value={f.b} onChange={on('b')} maxLength={20} />
+        <Field label={tr('Як звати кота (якщо він є)')} value={f.cat} onChange={on('cat')} maxLength={20} />
       </div>
-      <button className="btn main wide" disabled={!ok}>Почати</button>
+      <button className="btn main wide" disabled={!ok}>{tr('Почати')}</button>
     </form>
   );
 }
 
 function WhoAreYou() {
   const [w, setW] = useState('');
-  return <div className="page welcome"><CatLamp /><h1>Чий це телефон?</h1>
-    <p className="lead">{w ? 'Вибір закріпиться, щоб подарунки й відповіді лишалися сюрпризом. Змінити його потім не можна.' : 'Вибери своє імʼя.'}</p>
-    {w ? <><Btn kind="main wide" onClick={() => S.setMe(w)}>Так, {S.nameOf(w)}</Btn><Btn kind="wide" onClick={() => setW('')}>Назад</Btn></>
+  return <div className="page welcome"><CatLamp /><h1>{tr('Чий це телефон?')}</h1>
+    <p className="lead">{w ? tr('Вибір закріпиться, щоб подарунки й відповіді лишалися сюрпризом. Змінити його потім не можна.') : tr('Вибери своє імʼя.')}</p>
+    {w ? <><Btn kind="main wide" onClick={() => S.setMe(w)}>{tr`Так, ${S.nameOf(w)}`}</Btn><Btn kind="wide" onClick={() => setW('')}>{tr('Назад')}</Btn></>
       : ['a', 'b'].map(x => <Btn key={x} kind="main wide" onClick={() => setW(x)}>{S.nameOf(x)}</Btn>)}
-    {!w && <Wipe kind="wide" />}</div>;
+    {!w && <><Wipe kind="wide" /><Language /></>}</div>;
 }
 
 export function JoinSheet({ open, onClose, warn }) {
   const [t, setT] = useState(''), [state, setState] = useState('');
   const code = Y.cleanCode(t);
   const go = async () => {
-    if (!code) return setState('У коді має бути 24 символи. Перевір, чи скопійовано повністю.');
+    if (!code) return setState(tr('У коді має бути 24 символи. Перевір, чи скопійовано повністю.'));
     setState('load');
-    try { if (await Y.joinFamily(code)) { setState(''); onClose(); } else setState('Такої сімʼї немає. Перевір код.'); }
-    catch { setState('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.'); }
+    try { if (await Y.joinFamily(code)) { setState(''); onClose(); } else setState(tr('Такої сімʼї немає. Перевір код.')); }
+    catch { setState(tr('Немає звʼязку з базою. Перевір інтернет і спробуй ще раз.')); }
   };
-  return <Sheet open={open} title="Сімейний код" onClose={onClose} onSave={go} canSave={!!t.trim() && state !== 'load'}>
-    <div className="list form"><Field label="Встав код з іншого телефона" value={t} onChange={e => { setT(e.target.value); setState(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={60} /></div>
-    <p className="foot" role="status">{state === 'load' ? 'Підключаю…' : state || (warn ? 'Записи на цьому телефоні заміняться сімейними.' : 'Код є в «Налаштуваннях» на телефоні, який уже підключено.')}</p>
+  return <Sheet open={open} title={tr('Сімейний код')} onClose={onClose} onSave={go} canSave={!!t.trim() && state !== 'load'}>
+    <div className="list form"><Field label={tr('Встав код з іншого телефона')} value={t} onChange={e => { setT(e.target.value); setState(''); }} autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={60} /></div>
+    <p className="foot" role="status">{state === 'load' ? tr('Підключаю…') : state || (warn ? tr('Записи на цьому телефоні заміняться сімейними.') : tr('Код є в «Налаштуваннях» на телефоні, який уже підключено.'))}</p>
   </Sheet>;
 }

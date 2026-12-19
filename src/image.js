@@ -1,4 +1,5 @@
 // Зменшує фото перед збереженням чи відправленням.
+import { tr } from './i18n.js';
 export async function shrink(file, side = 900, q = 0.8) {
   const url = URL.createObjectURL(file), img = new Image();
   try {
@@ -13,7 +14,7 @@ export async function shrink(file, side = 900, q = 0.8) {
 // Для спогадів: запис у базі не може бути більшим за 700 000 символів
 export async function shrinkFor(file, max = 560000) {
   for (const [side, q] of [[1400, 0.8], [1200, 0.74], [1000, 0.68], [800, 0.6]]) { const s = await shrink(file, side, q); if (s.length <= max) return s; }
-  throw new Error('завелике');
+  throw new Error(tr('завелике'));
 }
 
 // На айфоні відкриває «Поділитися», звідки зображення можна зберегти у «Фото».

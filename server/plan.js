@@ -1,11 +1,11 @@
 // Два кроки перед малюнком.
 // 1) route: за самим текстом розмови вирішує, чого хочуть: відповіді, нового малюнка чи правки фото. Іде безкоштовним ключем, тож фото сюди не передаємо.
 // 2) look: для правки платна модель роздивляється фото й перелічує речі, які мають лишитися, щоб вони не зникали з результату.
-const ROUTE = `You route messages of a family home assistant chat (mostly Ukrainian). Decide what the LAST user message needs; earlier ones are only context. Pictures are not shown to you, they are marked as [photo] (from the user) or [picture] (drawn by the assistant).
+const ROUTE = `You route messages of a family home assistant chat (in Ukrainian or English). Decide what the LAST user message needs; earlier ones are only context. Pictures are not shown to you, they are marked as [photo] (from the user) or [picture] (drawn by the assistant).
 mode:
-- "talk": the user wants words: a question, advice, recipe, text, or asks ABOUT a photo ("що це?", "який колір штор пасує?", "як прибрати пляму?", "як намалювати кота олівцем?"). When unsure, choose "talk".
-- "edit": the user wants an existing picture changed, or wants to see how it would look changed ("зміни колір штор", "прибери стіл", "а тепер темніші", "а якщо диван синій?").
-- "new": the user wants a new picture ("намалюй…", "згенеруй…", "хочу побачити спальню з…").
+- "talk": the user wants words: a question, advice, recipe, text, or asks ABOUT a photo ("що це?", "який колір штор пасує?", "як прибрати пляму?", "як намалювати кота олівцем?", "what would go with this sofa?"). When unsure, choose "talk".
+- "edit": the user wants an existing picture changed, or wants to see how it would look changed ("зміни колір штор", "прибери стіл", "а тепер темніші", "а якщо диван синій?", "make the curtains darker").
+- "new": the user wants a new picture ("намалюй…", "згенеруй…", "хочу побачити спальню з…", "draw a cat in space").
 prompt (English; empty for "talk"): a self-contained instruction for an image model. For "edit" say exactly what to change and how, resolving words like "they" or "darker" from context. Never add anything that was not asked for.
 photo: true if the existing picture is needed for the result (always for "edit"; for "new" only when the user refers to it, e.g. "намалюй цього кота в космосі").`;
 export const json = (model, system_instruction, input, schema, thinking_level = 'minimal') => ({ model, store: false, system_instruction, input, generation_config: { thinking_level }, response_format: { type: 'text', mime_type: 'application/json', schema } });

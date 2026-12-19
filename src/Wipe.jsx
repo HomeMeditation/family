@@ -2,9 +2,10 @@ import { useState } from 'react';
 import * as P from './push.js';
 import { getCode } from './sync.js';
 import { Btn, Sheet } from './ui.jsx';
+import { tr } from './i18n.js';
 
 // Стирає з цього телефона лише своє: на тій самій адресі живуть інші застосунки, їхні дані не чіпаємо.
-const ours = k => k.startsWith('family-');
+const ours = k => k.startsWith('family-') && k !== 'family-lang';      // мова лишається: вона про телефон, а не про записи
 const clear = (name, store) => new Promise(ok => {
   const r = indexedDB.open(name); r.onerror = ok;
   r.onsuccess = () => { const d = r.result; if (!d.objectStoreNames.contains(store)) { d.close(); return ok(); } const t = d.transaction(store, 'readwrite'); t.objectStore(store).clear(); t.oncomplete = t.onerror = t.onabort = () => { d.close(); ok(); }; };
@@ -21,10 +22,10 @@ export async function wipe() {
 
 export default function Wipe({ kind = 'bad wide' }) {
   const [open, setOpen] = useState(false), [busy, setBusy] = useState(false);
-  return <><Btn kind={kind} onClick={() => setOpen(true)}>Почати спочатку</Btn>
-    <Sheet open={open} title="Почати спочатку?" onClose={() => !busy && setOpen(false)}>
-      <p className="lead">З цього телефона зникнуть усі записи «Мурмяу», фото й розмови з котиком.</p>
-      <p className="foot">{getCode() ? 'Те, що вже у хмарі, лишиться там. Щоб повернутися, потрібні сімейний код і ключ розмов, тож спершу збережи їх.' : 'Сімейного коду тут немає, тож повернути записи можна буде лише з файлу копії.'}</p>
-      <Btn kind="bad wide" disabled={busy} onClick={() => { setBusy(true); wipe(); }}>{busy ? 'Стираю…' : 'Так, стерти'}</Btn>
+  return <><Btn kind={kind} onClick={() => setOpen(true)}>{tr('Почати спочатку')}</Btn>
+    <Sheet open={open} title={tr('Почати спочатку?')} onClose={() => !busy && setOpen(false)}>
+      <p className="lead">{tr('З цього телефона зникнуть усі записи «Мурмяу», фото й розмови з котиком.')}</p>
+      <p className="foot">{getCode() ? tr('Те, що вже у хмарі, лишиться там. Щоб повернутися, потрібні сімейний код і ключ розмов, тож спершу збережи їх.') : tr('Сімейного коду тут немає, тож повернути записи можна буде лише з файлу копії.')}</p>
+      <Btn kind="bad wide" disabled={busy} onClick={() => { setBusy(true); wipe(); }}>{busy ? tr('Стираю…') : tr('Так, стерти')}</Btn>
     </Sheet></>;
 }

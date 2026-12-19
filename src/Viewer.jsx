@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { Download, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { saveImage } from './image.js';
+import { tr } from './i18n.js';
 
 // Перегляд зображення на весь екран, як у «Фото»: щипок і подвійний дотик збільшують,
 // палець рухає збільшене, змах угору чи вниз закриває.
@@ -97,9 +98,9 @@ function View({ el, src, alt, save, onGone }) {
     <motion.div className="viewer-back" style={{ opacity: back }} />
     <motion.img src={src} alt={alt} draggable={false} style={{ width: w, height: h, left: (win.w - w) / 2, top: (win.h - h) / 2, x, y, scale: s }} />
     <motion.div className="viewer-bar" style={{ opacity: back }}>
-      <button type="button" aria-label="Закрити" onClick={close}><X /></button><span />
-      <button type="button" aria-label={zoomed ? 'Зменшити' : 'Збільшити'} onClick={() => flip()}>{zoomed ? <ZoomOut /> : <ZoomIn />}</button>
-      {save && <button type="button" aria-label="Зберегти зображення" onClick={() => saveImage(src)}><Download /></button>}
+      <button type="button" aria-label={tr('Закрити')} onClick={close}><X /></button><span />
+      <button type="button" aria-label={zoomed ? tr('Зменшити') : tr('Збільшити')} onClick={() => flip()}>{zoomed ? <ZoomOut /> : <ZoomIn />}</button>
+      {save && <button type="button" aria-label={tr('Зберегти зображення')} onClick={() => saveImage(src)}><Download /></button>}
     </motion.div>
   </div>;
 }

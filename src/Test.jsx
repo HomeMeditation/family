@@ -22,7 +22,7 @@ function records() {
   return out;
 }
 const enter = (me, fresh) => {
-  if (fresh) { for (const k of Object.keys(localStorage)) if (k.startsWith('family-')) localStorage.removeItem(k); localStorage.setItem('family-data', JSON.stringify(records())); localStorage.setItem(FLAG, '1'); }
+  if (fresh) { for (const k of Object.keys(localStorage)) if (k.startsWith('family-') && k !== 'family-lang') localStorage.removeItem(k); localStorage.setItem('family-data', JSON.stringify(records())); localStorage.setItem(FLAG, '1'); }
   localStorage.setItem('family-me', JSON.stringify(me)); localStorage.setItem('family-me-sure', '1'); location.reload();
 };
 

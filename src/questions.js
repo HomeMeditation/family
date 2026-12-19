@@ -1,6 +1,8 @@
 // Питання дня. Обидва телефони беруть його з дати, тож воно однакове й без інтернету.
 // Формулювання без роду (не «ти зробив/зробила»), щоб пасувало обом.
 import * as S from './store.js';
+import { isEn } from './i18n.js';
+import { EN_QUESTIONS } from './en.js';
 
 export const QUESTIONS = [
   // про день
@@ -23,6 +25,8 @@ export const QUESTIONS = [
 // Крок 41 перемішує теми: сусідні дні питають про різне. Поки довжина списку не ділиться на 41, повторів у колі немає.
 const pick = day => { const d = S.fromIso(day), n = Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); return QUESTIONS[n * 41 % QUESTIONS.length]; };
 
+// У записах питання лежить українською, тож обоє бачать те саме, кожен своєю мовою
+export const say = q => (isEn && EN_QUESTIONS[QUESTIONS.indexOf(q)]) || q;
 export const answerId = (day, who) => `answer-${day}-${who}`;
 export const answer = (day, who) => S.get(answerId(day, who));
 // Якщо хтось уже відповів, лишається саме те питання, навіть коли список потім змінився

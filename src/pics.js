@@ -1,6 +1,7 @@
 // Фото спогадів. У localStorage вміщається лише кілька мегабайтів, тому самі зображення лежать в IndexedDB,
 // а в записі { type: 'pic' } лишається тільки назва. Разом вони збираються перед відправленням у базу та в копію.
 import * as S from './store.js';
+import { tr } from './i18n.js';
 
 const mem = new Map();   // щойно показані, щоб не блимали
 let open;
@@ -29,7 +30,7 @@ export const peek = id => mem.get(id);
 export async function load(id) {
   let src = mem.get(id) || await read(id);
   if (!src) { src = (await cloud(id))?.src; if (src) write(id, src).catch(() => {}); }
-  if (!src) throw new Error('немає фото');
+  if (!src) throw new Error(tr('немає фото'));
   if (mem.size > 24) mem.delete(mem.keys().next().value);
   mem.set(id, src); return src;
 }

@@ -2,6 +2,8 @@
 // Розмови лежать у IndexedDB (фото завеликі для localStorage), а їхні тексти зашифрованими йдуть у хмару: vault.js.
 import { formOf, getMe } from './store.js';
 import { getCode } from './sync.js';
+import { lang, tr } from './i18n.js';
+import { get as avoided } from './avoid.js';
 
 // Під час розробки звертаємося до сервера на цьому ж комп'ютері (wrangler dev)
 const SERVER = import.meta.env?.DEV ? 'http://localhost:8787' : 'https://family-push.lavrykpl.workers.dev', KEEP = 60, KEEP_IMG = 20;
@@ -12,7 +14,7 @@ export const trim = list => list.slice(-KEEP).map((m, i, a) => (m.img && i < a.l
 // Розмови: кожна окремим записом «c:номер», бо фото великі, а список «chats» тримає лише назви й час.
 // cloud — час зміни, яка вже є у хмарі; «gone» — видалене, про що хмара ще не знає.
 const MAX = 200, put = (ix, c) => [{ id: c.id, title: titleOf(c.list), upd: c.upd }, ...ix.filter(x => x.id !== c.id)].sort((a, b) => b.upd - a.upd);
-export const titleOf = list => { const t = (list.find(m => m.who === 'me' && m.text)?.text || '').replace(/\s+/g, ' ').trim(); return t ? t.slice(0, 90) : 'Фото'; };
+export const titleOf = list => { const t = (list.find(m => m.who === 'me' && m.text)?.text || '').replace(/\s+/g, ' ').trim(); return t ? t.slice(0, 90) : tr('Фото'); };
 export const chats = () => run('readwrite', (s, on, out) => on(s.get('chats'), ix => {
   if (ix) return out(ix);
   // перша версія мала одну розмову
@@ -53,11 +55,11 @@ export function build(list) {
   const recent = ok.slice(-16);
   while (recent.length && recent[0].who !== 'me') recent.shift();
   // Малюнок помічника показуємо моделі як вкладення останнього запитання: у своїх репліках вона приймає лише текст.
-  return recent.map(m => ({ type: m.who === 'me' ? 'user_input' : 'model_output', content: [{ type: 'text', text: [m.text, m.ctx, m.ideas && '```ideas\n' + JSON.stringify(m.ideas) + '\n```'].filter(Boolean).join('\n') || (m.who === 'me' ? 'Фото' : 'Малюнок готовий') }, (m === pic && m.who === 'me') || (m === last && pic?.who === 'ai') ? b64(pic.img) : null].filter(Boolean) }));
+  return recent.map(m => ({ type: m.who === 'me' ? 'user_input' : 'model_output', content: [{ type: 'text', text: [m.text, m.ctx, m.ideas && '```ideas\n' + JSON.stringify(m.ideas) + '\n```'].filter(Boolean).join('\n') || (m.who === 'me' ? tr('Фото') : tr('Малюнок готовий')) }, (m === pic && m.who === 'me') || (m === last && pic?.who === 'ai') ? b64(pic.img) : null].filter(Boolean) }));
 }
 // Текст чи малюнок. Звичайні запитання без фото йдуть одразу у відповідь; решту визначає Gemini за самим текстом, фото туди не йде.
-const DRAWISH = /нама(л|рю)|(^|[^а-яіїєґ])малю|картин|зобра[жз]|згенер|візуал|ескіз|постер|листівк|логотип|аватар|іконк|шпалер|побачити|покаж|вигляда|draw|picture|image/i;
-const NEW = /(^|[^а-яіїєґ])(намалюй|малюй|згенеруй|зобрази)/i, EDIT = /(^|[^а-яіїєґ])(зміни|поміняй|заміни|перефарбуй|пофарбуй|прибери|забери|додай|постав|зроби)/i;
+const DRAWISH = /нама(л|рю)|(^|[^а-яіїєґ])малю|картин|зобра[жз]|згенер|візуал|ескіз|постер|листівк|логотип|аватар|іконк|шпалер|побачити|покаж|вигляда|draw|paint|sketch|picture|image|photo|logo|poster|postcard|wallpaper|avatar|icon|generate|show me|look like/i;
+const NEW = /(^|[^а-яіїєґ])(намалюй|малюй|згенеруй|зобрази)|^\W*(please |can you |could you )?(draw|paint|sketch|generate)\b/i, EDIT = /(^|[^а-яіїєґ])(зміни|поміняй|заміни|перефарбуй|пофарбуй|прибери|забери|додай|постав|зроби)|^\W*(please |can you |could you )?(change|replace|repaint|recolou?r|remove|add|put|make|turn)\b/i;
 export const maybeDraw = list => !!list.at(-1).text && (!!lastPic(list) || DRAWISH.test(list.at(-1).text));
 export const guess = list => { const t = list.at(-1).text || '', pic = !!lastPic(list); return pic && EDIT.test(t) ? { mode: 'edit', prompt: '', photo: true } : NEW.test(t) ? { mode: 'new', prompt: '', photo: !!list.at(-1).img } : { mode: 'talk' }; };
 export const words = list => build(list.map(m => (m.img ? { ...m, img: undefined, text: `${m.text || ''} ${m.who === 'me' ? '[photo]' : '[picture]'}`.trim() } : m)));
@@ -85,15 +87,15 @@ export function parse(res, own = '') {
 }
 
 const WHY = {
-  no_key: 'Котика ще не підключено.', no_family: 'Записи ще не відправилися в базу. Спробуй за хвилину.', not_yours: 'Котик відповідає лише запрошеним родинам.',
-  busy: 'У Google зараз велика черга. Спробуй за хвилину.',
-  quota: 'Ліміт Gemini на зараз вичерпано. Спробуй пізніше.', no_draw: 'Малювання ще не підключено. Розмовляти вже можна.', hungry: 'Щоб він знову малював, його треба погодувати. А поговорити він може й голодний.', key: 'Google не приймає ключ. Його треба оновити.',
-  blocked: 'На це Gemini не відповідає. Спробуй сказати інакше.', big: 'Фото завелике. Спробуй інше.',
+  no_key: tr('Котика ще не підключено.'), no_family: tr('Записи ще не відправилися в базу. Спробуй за хвилину.'), not_yours: tr('Котик відповідає лише запрошеним родинам.'),
+  busy: tr('У Google зараз велика черга. Спробуй за хвилину.'),
+  quota: tr('Ліміт Gemini на зараз вичерпано. Спробуй пізніше.'), no_draw: tr('Малювання ще не підключено. Розмовляти вже можна.'), hungry: tr('Щоб він знову малював, його треба погодувати. А поговорити він може й голодний.'), key: tr('Google не приймає ключ. Його треба оновити.'),
+  blocked: tr('На це Gemini не відповідає. Спробуй сказати інакше.'), big: tr('Фото завелике. Спробуй інше.'),
 };
-const post = (body, signal) => fetch(SERVER + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body: JSON.stringify({ code: getCode(), ...body }) });
+const post = (body, signal) => fetch(SERVER + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body: JSON.stringify({ code: getCode(), lang, ...body }) });
 // plan — уже відоме рішення (для повтору); onPlan повідомляє, що почалося: розмова чи малюнок
 export async function ask(list, plan, onPlan = () => {}) {
-  if (!getCode()) return { err: 'Спершу введи сімейний код у «Налаштуваннях».' };
+  if (!getCode()) return { err: tr('Спершу введи сімейний код у «Налаштуваннях».') };
   const stop = new AbortController(), h = setTimeout(() => stop.abort(), 140000);
   try {
     const tips = list.findLast(m => m.ctx);
@@ -102,11 +104,11 @@ export async function ask(list, plan, onPlan = () => {}) {
     plan ||= { mode: 'talk' };
     const draw = plan.mode !== 'talk';
     onPlan(plan);
-    const r = await post({ draw, ...(draw ? { plan } : { form: formOf(getMe()), tips: !!tips }), input: build(list) }, stop.signal);
-    if (!r.ok) { const w = await r.text(); return { err: WHY[w] || 'Котик не відповів. Спробуй ще раз.', plan, ...(w === 'hungry' && { hungry: true }) }; }
+    const r = await post({ draw, ...(draw ? { plan } : { form: formOf(getMe()), tips: !!tips, avoid: avoided() }), input: build(list) }, stop.signal);
+    if (!r.ok) { const w = await r.text(); return { err: WHY[w] || tr('Котик не відповів. Спробуй ще раз.'), plan, ...(w === 'hungry' && { hungry: true }) }; }
     const { broken, ...a } = parse(await r.json(), tips?.cat);
-    if (broken) return { err: 'Котик заплутався в порадах. Спробуй ще раз.', plan };
+    if (broken) return { err: tr('Котик заплутався в порадах. Спробуй ще раз.'), plan };
     return a.text || a.img || a.recipe ? a : { err: WHY.blocked };
-  } catch (e) { return { err: e.name === 'AbortError' ? 'Gemini думає задовго. Спробуй ще раз.' : 'Немає звʼязку. Перевір інтернет.', plan }; }
+  } catch (e) { return { err: e.name === 'AbortError' ? tr('Gemini думає задовго. Спробуй ще раз.') : tr('Немає звʼязку. Перевір інтернет.'), plan }; }
   finally { clearTimeout(h); }
 }

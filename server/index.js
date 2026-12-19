@@ -1,6 +1,6 @@
 // Cloudflare Worker «family-push»: сповіщення й помічник для «Мурмяу».
 // Зберігає лише підписки телефонів (KV). Записи читає з Firebase тоді, коли треба скласти повідомлення.
-import { eventMessages, reminders, due, local, soon, timed, MEAL_GAP } from './messages.js';
+import { say, eventMessages, reminders, due, local, soon, timed, MEAL_GAP } from './messages.js';
 import { MEALS, clean } from './prefs.js';
 import { send, goodEndpoint } from './webpush.js';
 import { ask, stranger } from './ai.js';
@@ -95,7 +95,7 @@ async function handle(path, b, env) {
     if (b.id.startsWith('task-')) { await plans(env, b.code, true); return [200, 'ok']; }
     const [r, home] = await Promise.all([record(env, b.code, b.id), record(env, b.code, 'home')]);
     // Для кожного телефона свій час і свої слова, але кожна подія йде людині лише раз
-    const plan = to.flatMap(s => eventMessages(r, home, s.who, s.tz).map(m => ({ s, m, seen: `sent:${b.code}:${m.key}` })));
+    const plan = to.flatMap(s => eventMessages(r, home, s.who, s.tz, undefined, s.prefs.lang).map(m => ({ s, m, seen: `sent:${b.code}:${m.key}` })));
     const keys = [...new Set(plan.map(x => x.seen))], fresh = new Set();
     for (const k of keys) if (!await env.KV.get(k)) { fresh.add(k); await env.KV.put(k, '1', { expirationTtl: 86400 }); }
     const go = plan.filter(x => fresh.has(x.seen) && x.s.prefs[x.m.kind].on);
@@ -107,7 +107,7 @@ async function handle(path, b, env) {
   if (!goodEndpoint(endpoint)) return [400, 'bad_endpoint'];
   const key = `sub:${b.code}:${await hash(endpoint)}`;
   if (path === '/unsubscribe') { await env.KV.delete(key); return [200, 'ok']; }
-  if (path === '/test') { const s = await env.KV.get(key, 'json'); return s && await push(env, { ...s, key }, { title: 'Мурмяу', body: 'Сповіщення працюють', tab: 'today', kind: 'test' }) ? [200, 'sent'] : [502, 'failed']; }
+  if (path === '/test') { const s = await env.KV.get(key, 'json'); const L = say(s?.prefs?.lang); return s && await push(env, { ...s, key }, { title: L.app, body: L.test, tab: 'today', kind: 'test' }) ? [200, 'sent'] : [502, 'failed']; }
   if (path === '/subscribe') {
     const k = b.sub.keys || {};
     if (!['a', 'b'].includes(b.who) || !/^[\w-]{80,100}$/.test(k.p256dh || '') || !/^[\w-]{16,40}$/.test(k.auth || '')) return [400, 'bad_sub'];
